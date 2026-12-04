@@ -1,5 +1,6 @@
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.agent import Agent
 
 
 class DichoPSO(Optimizer):
@@ -29,19 +30,24 @@ class DichoPSO(Optimizer):
         self.rand_option = self.validator.check_int("rand_option", rand_option, [0, 2])
         self.set_parameters(["epoch", "pop_size", "w", "c1", "c2", "dicho", "dich_dist", "dich_option", "rand_option"])
         self.sort_flag = False
+        self.is_parallelizable = False
 
-    def create_solution(self, lb=None, ub=None):
-        position = self.generate_position(lb, ub)
-        target = self.get_target_wrapper(position)
-        velocity = 0.5 * (self.generate_position(lb, ub) - position)
-        local_best_position = position.copy()
-        local_best_target = target.copy()
-        return [position, target, velocity, local_best_position, local_best_target]
+    def generate_empty_agent(self, solution: np.ndarray = None) -> Agent:
+        if solution is None:
+            solution = self.problem.generate_solution(encoded=True)
+        velocity = 0.5 * (self.problem.generate_solution(encoded=True) - solution)
+        return Agent(solution=solution, velocity=velocity, local_solution=solution.copy())
 
-    def amend_position(self, position, lb, ub):
-        condition = np.logical_and(lb <= position, position <= ub)
-        pos_rand = np.random.uniform(lb, ub)
-        return np.where(condition, position, pos_rand)
+    def generate_agent(self, solution: np.ndarray = None) -> Agent:
+        agent = self.generate_empty_agent(solution)
+        agent.target = self.get_target(agent.solution)
+        agent.local_target = agent.target.copy()
+        return agent
+
+    def amend_solution(self, solution: np.ndarray) -> np.ndarray:
+        condition = np.logical_and(self.problem.lb <= solution, solution <= self.problem.ub)
+        pos_rand = self.generator.uniform(self.problem.lb, self.problem.ub)
+        return np.where(condition, solution, pos_rand)
 
     def evolve(self, epoch):
         """
@@ -50,52 +56,41 @@ class DichoPSO(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        nfe_epoch = 0
         pop_new = []
         for idx in range(0, self.pop_size):
             agent = self.pop[idx].copy()
 
-            # Find the best informant
-            if self.pop_size <= 3:
-                best_agent = self.g_best
-            else:
-                idx_list = np.random.choice(range(0, self.pop_size), 3, replace=False)
-                best_agent = self.get_best_solution(self.pop[idx_list])
+            # Find the best informant among 3 random particles
+            idx_list = self.generator.choice(self.pop_size, 3, replace=False)
+            informant, _ = self.get_best_agent([self.pop[i] for i in idx_list], self.problem.minmax)
 
             # Velocity update
-            agent[2] = self.w * agent[2] + self.c1 * np.random.rand() * (agent[3] - agent[0]) + \
-                       self.c2 * np.random.rand() * (best_agent[0] - agent[0])
+            agent.velocity = self.w * agent.velocity + self.c1 * self.generator.random() * (agent.local_solution - agent.solution) + \
+                             self.c2 * self.generator.random() * (informant.solution - agent.solution)
 
-            # Position update
-            agent[0] = agent[0] + agent[2]
-
-            # Amend position
-            agent[0] = self.amend_position(agent[0], self.problem.lb, self.problem.ub)
+            # Position update, out-of-bound dimensions are re-drawn at random
+            agent.solution = self.correct_solution(agent.solution + agent.velocity)
 
             # Evaluate the new position
-            agent[1] = self.get_target_wrapper(agent[0])
-            nfe_epoch += 1
+            agent.target = self.get_target(agent.solution)
 
             # Update local best
-            if self.compare_agent(agent, [None, agent[4]]):
-                agent[3] = agent[0].copy()
-                agent[4] = agent[1].copy()
+            if self.compare_target(agent.target, agent.local_target, self.problem.minmax):
+                agent.update(local_solution=agent.solution.copy(), local_target=agent.target.copy())
             pop_new.append(agent)
 
-        # Dichotomy
+        # Dichotomy: replace the worst particle by a random one
         if self.dicho:
-            worst_idx = self.get_global_worst_solution(pop_new)[0]
-            pop_new[worst_idx] = self.create_solution(self.problem.lb, self.problem.ub)
-            nfe_epoch += 1
+            _, worst_idx = self.get_worst_agent(pop_new, self.problem.minmax)
+            pop_new[worst_idx] = self.generate_agent()
 
         self.pop = pop_new
-        self.nfe_per_epoch = nfe_epoch
 
     def topology(self, pop_size, topo=0, k=3):
         if topo == 0:  # Random topology
             l = np.zeros((pop_size, pop_size))
             for i in range(pop_size):
-                idx_list = np.random.choice(range(0, pop_size), k, replace=False)
+                idx_list = self.generator.choice(pop_size, k, replace=False)
                 l[i, idx_list] = 1
         elif topo == 1:  # Ring topology
             l = np.zeros((pop_size, pop_size))

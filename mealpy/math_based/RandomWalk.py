@@ -1,4 +1,3 @@
-import numpy as np
 from mealpy.optimizer import Optimizer
 
 
@@ -30,9 +29,6 @@ class UnbiasedRandomWalk(Optimizer):
         self.set_parameters(["epoch", "pop_size", "step_size"])
         self.sort_flag = False
 
-    def initialize_variables(self):
-        self.pop = self.create_population(self.pop_size)
-
     def evolve(self, epoch):
         """
         The main operations (equations) of algorithm. Inherit from Optimizer class
@@ -42,17 +38,14 @@ class UnbiasedRandomWalk(Optimizer):
         """
         pop_new = []
         for idx in range(0, self.pop_size):
-            pos_new = self.pop[idx][self.ID_POS].copy()
-            for j in range(0, self.problem.n_dims):
-                # Generate a random direction
-                direction = np.random.uniform(-1, 1)
-                # Move the solution in the generated direction
-                pos_new[j] += direction * self.step_size
-            pos_new = self.amend_position(pos_new, self.problem.lb, self.problem.ub)
-            pop_new.append([pos_new, None])
+            # Move every dimension by an independent random amount in [-step_size, step_size]
+            pos_new = self.pop[idx].solution + self.generator.uniform(-1, 1, self.problem.n_dims) * self.step_size
+            pos_new = self.correct_solution(pos_new)
+            agent = self.generate_empty_agent(pos_new)
+            pop_new.append(agent)
             if self.mode not in self.AVAILABLE_MODES:
-                target = self.get_target_wrapper(pos_new)
-                self.pop[idx] = self.get_better_solution([pos_new, target], self.pop[idx])
+                agent.target = self.get_target(pos_new)
+                self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
         if self.mode in self.AVAILABLE_MODES:
-            pop_new = self.update_target_wrapper_population(pop_new)
-            self.pop = self.greedy_selection_population(self.pop, pop_new)
+            pop_new = self.update_target_for_population(pop_new)
+            self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
