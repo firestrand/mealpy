@@ -78,9 +78,9 @@ setuptools.setup(
         "Topic :: Software Development :: Libraries :: Python Modules",
         "Topic :: Utilities",
     ],
-    install_requires=[ "numpy>=1.17.1", "scipy>=1.7.1", "pandas>=1.2.0", "matplotlib>=3.1.3", "tqdm>=4.66.0"],
+    install_requires=[ "numpy>=1.17.1", "scipy>=1.7.1", "pandas>=1.2.0", "matplotlib>=3.1.3", "tqdm>=4.66.0", "cma>=3.0.3", "scikit-learn>=1.0"],
     extras_require={
-        "dev": ["pytest>=7.0", "twine>=4.0.1", "pytest-cov==4.0.0", "flake8>=4.0.1"],
+        "dev": ["pytest>=7.0", "twine>=4.0.1", "pytest-cov==4.0.0", "flake8>=4.0.1", "opfunu>=1.0.0", "pypop7>=0.0.82"],
     },
     python_requires='>=3.8',
 )

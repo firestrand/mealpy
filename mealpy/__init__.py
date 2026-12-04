@@ -50,7 +50,7 @@ from .system_based import AEO, GCO, WCA
 from .music_based import HS
 from .chemistry_based import CLCO
 from .game_based import THRO
-from .sota_based import LSHADEcnEpSin, IMODE
+from .sota_based import LSHADEcnEpSin, IMODE, ASSC
 from .utils.problem import Problem
 from .utils.termination import Termination
 from .tuner import Tuner, ParameterGrid
