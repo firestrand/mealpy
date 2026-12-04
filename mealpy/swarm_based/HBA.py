@@ -6,15 +6,30 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalHBA(Optimizer):
     """
     The original version of: Honey Badger Algorithm (HBA)
 
-    Links:
-        1. https://www.sciencedirect.com/science/article/abs/pii/S0378475421002901
-        2. https://www.mathworks.com/matlabcentral/fileexchange/98204-honey-badger-algorithm
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://doi.org/10.1016/j.matcom.2021.08.013
+    2. https://www.mathworks.com/matlabcentral/fileexchange/98204-honey-badger-algorithm
+
+    References
+    ~~~~~~~~~~
+    1. Hashim, F. A., Houssein, E. H., Hussain, K., Mabrouk, M. S., & Al-Atabany, W. (2022).
+       Honey Badger Algorithm: New metaheuristic algorithm for solving optimization problems.
+       Mathematics and Computers in Simulation, 192, 84-110.
 
     Examples
     ~~~~~~~~
@@ -34,19 +49,11 @@ class OriginalHBA(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Hashim, F. A., Houssein, E. H., Hussain, K., Mabrouk, M. S., & Al-Atabany, W. (2022). Honey Badger Algorithm: New metaheuristic
-    algorithm for solving optimization problems. Mathematics and Computers in Simulation, 192, 84-110.
     """
 
+    OPT_INFO = OptInfo(name="Honey Badger Algorithm", year=2022, difficulty="easy", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -77,8 +84,7 @@ class OriginalHBA(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        tt = self.epoch
-        alpha= self.C * np.exp(-tt/self.epoch)   # density factor in Eq. (3)
+        alpha= self.C * np.exp(-epoch/self.epoch)   # density factor in Eq. (3)
         I = self.get_intensity__(self.g_best, self.pop)        # intensity in Eq. (2)
         pop_new = []
         for idx in range(0, self.pop_size):

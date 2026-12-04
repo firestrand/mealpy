@@ -6,21 +6,48 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo, ScientificConcern
 
 
 class DevEPC(Optimizer):
     """
-    The developed version of: Emperor Penguins Colony (EPC)
+    Our developed version of: Emperor Penguins Colony (EPC)
 
-    Notes:
-        + This algorithm is almost like a trash algorithm. Some comments are as follows:
-        + The code is incorrect and incomplete. It updates coefficients either increasing or decreasing, but the paper does not clearly provide any formulas describing how these increases or decreases are calculated.
-        + Most of the formulas are wrong and meaningless, with no clear explanation of what the symbols represent. In particular, formulas 12 to 18 are problematic. There is no connection between the position update process in the algorithm and the parameters.
-        + This algorithm can only be applied to 2-dimensional problems and cannot be extended to problems with more than 2 dimensions. The entire experimental section of the paper is also limited to 2-dimensional functions.
-        + In the code, I simplified the position update process for penguins and modified the algorithm to work on n-dimensional problems. The parameter update rules were also devised by me. Therefore, I named it DevEPC.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    heat_damping_factor : float
+        Damping factor for heat radiation, in range [0.0, 1.0]. Default is 0.95.
+    mutation_factor : float
+        Mutation factor for random movement, in range [0.0, 1.0]. Default is 0.5.
+    spiral_a : float
+        Constant for logarithmic spiral movement, in range [0.0, 100.0]. Default is 1.0.
+    spiral_b : float
+        Constant for logarithmic spiral movement, in range [0.0, 100.0]. Default is 0.5.
 
-    Links:
-        1. https://doi.org/10.1007/s12065-019-00212-x
+
+    .. error::
+       + This algorithm is almost like a trash algorithm. Some comments are as follows:
+       + The pseudocode is incorrect and incomplete. It updates coefficients either increasing or decreasing,
+         but the paper does not clearly provide any formulas describing how these increases or decreases are calculated.
+       + Most of the formulas are wrong and meaningless, with no clear explanation of what the
+         symbols represent. In particular, formulas 12 to 18 are problematic. There is no connection
+         between the position update process in the algorithm and the parameters.
+       + This algorithm can only be applied to 2-dimensional problems and cannot be extended to
+         problems with more than 2 dimensions. The entire experimental section of the paper
+         is also limited to 2-dimensional functions.
+       + In the code, I simplified the position update process for penguins and modified the
+         algorithm to work on n-dimensional problems. The parameter update rules were also
+         devised by me. Therefore, I named it DevEPC.
+
+    References
+    ~~~~~~~~~~
+    1. Harifi, S., Khalilian, M., Mohammadzadeh, J. and Ebrahimnejad, S., 2019. Emperor Penguins Colony: a new
+       metaheuristic algorithm for optimization. Evolutionary intelligence, 12(2), pp.211-226.
+       https://doi.org/10.1007/s12065-019-00212-x
 
     Examples
     ~~~~~~~~
@@ -41,12 +68,15 @@ class DevEPC(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Harifi, S., Khalilian, M., Mohammadzadeh, J. and Ebrahimnejad, S., 2019.
-    Emperor Penguins Colony: a new metaheuristic algorithm for optimization. Evolutionary intelligence, 12(2), pp.211-226.
     """
+
+    OPT_INFO = OptInfo(name="Emperor Penguins Colony", year=2019, difficulty="hard", kind="original",
+                       scientific_status="questionable",
+                       concerns=(
+                           ScientificConcern.FABRICATED_RESULTS, ScientificConcern.LACK_OF_NOVELTY,
+                           ScientificConcern.RESEARCH_MISCONDUCT, ScientificConcern.POOR_REPRODUCIBILITY,
+                           ScientificConcern.AMBIGUOUS_METHODOLOGY, ScientificConcern.CODE_PSEUDOCODE_MISMATCH
+                       ))
 
     def __init__(self, epoch=10000, pop_size=100, heat_damping_factor: float = 0.95,
                  mutation_factor: float = 0.5, spiral_a: float = 1.0, spiral_b: float = 0.5, **kwargs):
@@ -84,15 +114,15 @@ class DevEPC(Optimizer):
         """
         Calculate attractiveness between two penguins based on heat radiation and distance
 
-        Parameters:
-        -----------
+        Parameters
+        ----------
         heat_radiation : float
             Heat radiation of the source penguin
         distance : float
             Distance between penguins
 
-        Returns:
-        --------
+        Returns
+        -------
         float : Attractiveness value
         """
         # Linear heat source model with photon attenuation (Equations 9-11)
@@ -106,8 +136,8 @@ class DevEPC(Optimizer):
         """
         Calculate spiral-like movement from penguin i towards penguin j
 
-        Parameters:
-        -----------
+        Parameters
+        ----------
         penguin_i : np.ndarray
             Position of penguin i (moving penguin)
         penguin_j : np.ndarray
@@ -115,8 +145,8 @@ class DevEPC(Optimizer):
         attractiveness : float
             Attractiveness value between penguins
 
-        Returns:
-        --------
+        Returns
+        -------
         np.ndarray : New position after spiral movement
         """
         # Convert to polar coordinates

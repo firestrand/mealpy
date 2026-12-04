@@ -1,5 +1,5 @@
 
-Different versions of mealpy in terms of passing hyper-parameters. So please careful check your version before
+Different versions of mealpy in terms of passing hyperparameters. So please careful check your version before
   using this library. (All releases can be found here: [Link](https://pypi.org/project/mealpy/#history))
   * mealpy < 1.0.5
   * 1.1.0 < mealpy < 1.2.2
@@ -11,6 +11,93 @@ Different versions of mealpy in terms of passing hyper-parameters. So please car
   * mealpy >= 3.0.0 (Everything is wrapped inside class and object)
 
 
+
+# Version 3.1.0
+
++ Add `tqdm` to mealpy when `log_to` != `console`.
++ Fix bug division by 0 in `levy` function.
++ Update `Agent` class to have fully complete functions.
++ Add `DevWOA` for developed version of Whale
++ Add `Stellar Oscillation Optimizer (SOO)` to `physics-based` group
++ Add `Enzyme Action Optimizer (EAO)` to `bio-based` group.
++ Add `Starfish Optimization Algorithm (StarfishOA)` to `bio-based` group.
++ Add `Dream Optimization Algorithm (DOA)` to `human-based` group.
++ Add `Mirage Search Optimization (MSO)` to `physics-based` group.
++ Add `Tianji's Horse Racing Optimization (THRO)` to the new `game-based` group.
++ Re-Add `Black Widow Optimization Algorithm (BWOA)` to the `evolutionary-based` group.
++ Fix error in `OriginalBBOA` evolve function.
++ Add `Chimp Optimization Algorithm (ChOA)` to the `swarm-based` group.
++ Add `Reptile Search Algorithm (RSA)` to the `swarm-based` group.
++ Add `Gekko Japonicus Algorithm (GJA)` to the `swarm-based` group.
++ Add `Beluga Whale Optimization (BWO)` to the `swarm-based` group.
++ Add `Dung Beetle Optimization (DBO)` to the `swarm-based` group.
++ Add `Kepler Optimization Algorithm (KOA)` to the `physics-based` group.
++ Add `Whale Optimization Algorithm with Modified Mutualism (WOAmM)` to the `swarm-based` group.
++ Fix bug in `OriginalWOA` algorithm for calculating on multi-dimensions instead of single value.
++ Update `OriginalWOA` without greedy selection.
++ Add `Cosmic Evolution Optimization (CEO)` to the `physics-based` group.
++ Add `Electric Eel Foraging Optimization (EEFO)` to the `swarm-based` group.
++ Add `Artificial Protozoa Optimizer (APO)` to the `bio-based` group
++ Add `Artificial Protozoa Optimizer (APO)` to the `bio-based` group
++ Add `General Relativity Search Algorithm (GRSA)` to the `physics-based` group
++ Add `Light Spectrum Optimizer (LSO)` to the `physics-based` group
++ Add `Kirchhoff's Law Algorithm (KLA)` to the `physics-based` group
++ Add `Market Game Optimization Algorithm (MGOA)` to the `human-based` group
++ Add `Artificial Algae Algorithm (AAA)` to the `bio-based` group
++ Add `Narwhal Optimization Algorithm (NWOA)` and `Narwhal Optimization (NO)` to the swarm-based group
++ Add `Owl Search Algorithm (OSA)` to the `swarm-based` group
++ Add `Dandelion Optimizer (DandelionO)` to the `swarm-based` group
++ Add `Red Fox Optimization (RFO)` to the `swarm-based` group
++ Add `Crayfish Optimization Algorithm (CrayfishOA)` to the `swarm-based` group
++ Add `Cuckoo Catfish Optimizer (CCO)` to the `swarm-based` group
++ Add `Wave Optics Optimizer (WOO)` to the `physics-based` group
++ Add `Archerfish Hunting Optimizer (AHO)` to the `swarm-based` group
++ Add `Red Fox Optimization (RFO)` to the `swarm-based` group
++ Add `Dove Swarm Optimization (DSO)` to the `swarm-based` group
++ Update `levy-flight` in `Moth Search Algorithm (MSA)`
++ Add `Tree Seed Algorithm (TSeedA)` in `bio-based` group
++ Add `Secretary Bird Optimization Algorithm (SBOA)` in `bio-based` group
++ Add `Chameleon Swarm Algorithm (ChameleonSA) and its improved version IChameleonSA` in the `swarm-based` group
++ Add `White Shark Optimizer (WSO)` in the `swarm-based` group
++ Add `Multiple Learning FA based on Gender Difference (MLFA-GD)` in `FFA` class of the `swarm-based` group
++ Rename `OriginalSSpiderA` class to `DevSSpiderA` in the `swarm-based` group
++ Add `Mantis Shrimp Optimization Algorithm (MShOA)` (2 version `OriginalMShOA` and `DevMShOA`) to the new `swarm-based` group.
++ Update docstring for `swarm-based optimizers`
++ Add `Fire Hawk Optimization (FHO)` to the `swarm-based` group.
++ Add `Orca Optimization Algorithm (OrcaOA)` and `Orca Predation Algorithm (OrcaPA)` in `ORCA` module in the `swarm-based` group.
++ Fix bug in `BCO` and `EOA` optimizers.
++ Rename `DevTLO` to `ETLBO` class.
++ Update `get_best_agent`, `get_worst_agent` and `get_sorted_population` with the returning of index in Optimizer.
++ Add `Political Optimizer (PO)` to the `human-based` group
++ Add `Incomprehensible but Intelligible-in-time Logics Algorithm (ILA)` to the `human-based` group
++ Fix bug `#281` in `OriginalGWO` and add `DevGWO`.
++ Fix bug `#280` in `WSO`.
++ Fix bug `#279` in `HBA`.
++ Fix bug `#278` in `FLA`.
++ Fix bug `#282` in `DE`.
++ `OriginalSHADE` has been corrected to follow the original SHADE formulation.
+  Its behavior may differ from previous Mealpy versions. The previous Mealpy implementation is preserved as `DevSHADE`.
+  + `OriginalL_SHADE` now implements the original L-SHADE algorithm. The previous Mealpy implementation is preserved as `DevL_SHADE`.
+  `L_SHADE` remains temporarily available as a deprecated alias.
++ Add `Hippopotamus Optimization (HO)` algorithm in the `swarm-based` group
++ Add `Competitive Swarm Optimizer (CompSO)` algorithm in the `swarm-based` group
++ Add `Quantum Delta-Potential-Well-Based Particle Swarm Optimization (QDPSO)` to the `swarm-based` group.
++ Add `Artificial Hummingbird Algorithm (AHA)` to the `swarm-based` group.
++ Add `Cheetah Optimizer (CO)` to the `swarm-based` group.
++ Add `Geometric Mean Optimizer (GMO)` to the `math-based` group.
++ Add `Flow Direction Algorithm (FDA)` to the `physics-based` group.
++ Add `Musk Ox Optimizer (MO)` to the `swarm-based` group.
++ Add `Glider Snake Optimizer (GSO)` to the `swarm-based` group.
++ Add `Coordination Core-Ligand Collaborative Optimizer (CLCO)` to the new `chemistry-based` group.
++ Add `Farthest Better or Nearest Worse Optimizer (FNO)` to the `math-based` group.
++ Add `Superb Fairy-wren Optimization Algorithm (SFOA)` to the `swarm-based` group.
++ Add `Schrodinger Optimizer (SRA)` to the `physics-based` group.
++ Add `Cultural History Optimization Algorithm (CHOA)` to the `human-based` group.
++ Update docs, examples, and tests.
+
+
+
+---
 
 # Version 3.0.3
 

@@ -6,19 +6,31 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalSFO(Optimizer):
     """
     The original version of: SailFish Optimizer (SFO)
 
-    Links:
-        1. https://doi.org/10.1016/j.engappai.2019.01.001
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, SailFish pop size, in range [5, 10000]. Default is 100.
+    pp : float
+        The rate between SailFish and Sardines (N_sf = N_s * pp) = 0.25, 0.2, 0.1, in range (0.0, 1.0). Default is 0.1.
+    AP : float
+        Coefficient for decreasing the value of Power Attack linearly from AP to 0, in range (0.0, 100.0). Default is 4.0.
+    epsilon : float
+        Should be 0.0001, 0.001, in range (0.0, 0.1). Default is 0.0001.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + pp (float): the rate between SailFish and Sardines (N_sf = N_s * pp) = 0.25, 0.2, 0.1
-        + AP (float): coefficient for decreasing the value of Attack Power linearly from AP to 0
-        + epsilon (float): should be 0.0001, 0.001
+    References
+    ~~~~~~~~~~
+    1. Shadravan, S., Naji, H.R. and Bardsiri, V.K., 2019. The Sailfish Optimizer: A novel nature-inspired
+       metaheuristic algorithm for solving constrained engineering optimization problems.
+       Engineering Applications of Artificial Intelligence, 80, pp.20-34. https://doi.org/10.1016/j.engappai.2019.01.001
 
     Examples
     ~~~~~~~~
@@ -38,12 +50,9 @@ class OriginalSFO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Shadravan, S., Naji, H.R. and Bardsiri, V.K., 2019. The Sailfish Optimizer: A novel nature-inspired metaheuristic
-    algorithm for solving constrained engineering optimization problems. Engineering Applications of Artificial Intelligence, 80, pp.20-34.
     """
+
+    OPT_INFO = OptInfo(name="SailFish Optimizer", year=2019, difficulty="medium", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, pp: float = 0.1, AP: float = 4.0, epsilon: float = 0.0001, **kwargs: object) -> None:
         """
@@ -68,7 +77,7 @@ class OriginalSFO(Optimizer):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)      # pop = sailfish
         self.s_pop = self.generate_population(self.s_size)
-        self.s_gbest = self.get_best_agent(self.s_pop, self.problem.minmax)          # s_pop = sardines
+        self.s_gbest, _ = self.get_best_agent(self.s_pop, self.problem.minmax)          # s_pop = sardines
 
     def evolve(self, epoch):
         """
@@ -132,27 +141,46 @@ class OriginalSFO(Optimizer):
                 if self.compare_target(self.s_pop[jdx].target, self.pop[idx].target, self.problem.minmax):
                     self.pop[idx] = self.s_pop[jdx].copy()
                     del self.s_pop[jdx]
-                break  #### This simple keyword helped reducing ton of comparing operation.
+                break  #### This simple keyword helped to reduce ton of comparing operation.
                 #### Especially when sardine pop size >> sailfish pop size
         temp = self.s_size - len(self.s_pop)
         if temp == 1:
             self.s_pop = self.s_pop + [self.generate_agent()]
         else:
             self.s_pop = self.s_pop + self.generate_population(self.s_size - len(self.s_pop))
-        self.s_gbest = self.get_best_agent(self.s_pop, self.problem.minmax)
+        self.s_gbest, _ = self.get_best_agent(self.s_pop, self.problem.minmax)
 
 
 class ImprovedSFO(Optimizer):
     """
-    The original version: Improved Sailfish Optimizer (I-SFO)
+    Our improved version: Improved Sailfish Optimizer (I-SFO)
 
-    Notes:
-        + Energy equation is reformed
-        + AP (A) and epsilon parameters are removed
-        + Opposition-based learning technique is used
+    An enhanced variant of the Sailfish Optimizer (SFO) designed to balance
+    exploration and exploitation while accelerating convergence speed.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + pp (float): the rate between SailFish and Sardines (N_sf = N_s * pp) = 0.25, 0.2, 0.1
+    Parameters
+    ----------
+    epoch : int, default=10000
+        Maximum number of iterations. Must be in range [1, 100000].
+    pop_size : int, default=100
+        Number of Sailfish in the population. Must be in range [5, 10000].
+    pp : float, default=0.1
+        The ratio between Sailfish and Sardines population size ($N_{sf} = N_s \times pp$).
+        Recommended range for fine-tuning: [0.1, 0.25]. Must be in range (0.0, 1.0).
+
+    Attributes
+    ----------
+    s_size : int
+        Number of Sardines in the population, calculated as ``int(pop_size / pp)``.
+    sort_flag : bool
+        Flag controlling whether the population is sorted during optimization (default True).
+
+    Note
+    ----
+    Key modifications in I-SFO compared to standard SFO:
+        1. Reformed energy equation for better search dynamics.
+        2. Removal of the Attack Power (AP/A) and epsilon parameters.
+        3. Integration of Opposition-Based Learning (OBL) technique.
 
     Examples
     ~~~~~~~~
@@ -173,6 +201,9 @@ class ImprovedSFO(Optimizer):
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
     """
+
+    OPT_INFO = OptInfo(name="Improved Sailfish Optimizer (Dev)", difficulty="medium", kind="developed")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, pp: float = 0.1, **kwargs: object) -> None:
         """
         Args:
@@ -192,7 +223,7 @@ class ImprovedSFO(Optimizer):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
         self.s_pop = self.generate_population(self.s_size)
-        self.s_gbest = self.get_best_agent(self.s_pop, self.problem.minmax)
+        self.s_gbest, _ = self.get_best_agent(self.s_pop, self.problem.minmax)
 
     def evolve(self, epoch):
         """
@@ -250,7 +281,7 @@ class ImprovedSFO(Optimizer):
                 if self.compare_target(self.s_pop[jdx].target, self.pop[idx].target, self.problem.minmax):
                     self.pop[idx] = self.s_pop[jdx].copy()
                     del self.s_pop[jdx]
-                break  #### This simple keyword helped reducing ton of comparing operation.
+                break  #### This simple keyword helped to reduce ton of comparing operation.
                 #### Especially when sardine pop size >> sailfish pop size
         self.s_pop = self.s_pop + self.generate_population(self.s_size - len(self.s_pop))
-        self.s_gbest = self.get_best_agent(self.s_pop, self.problem.minmax)
+        self.s_gbest, _ = self.get_best_agent(self.s_pop, self.problem.minmax)

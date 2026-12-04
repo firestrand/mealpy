@@ -6,15 +6,30 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalMGO(Optimizer):
     """
     The original version of: Mountain Gazelle Optimizer (MGO)
 
-    Links:
-        1. https://www.sciencedirect.com/science/article/abs/pii/S0965997822001831
-        2. https://www.mathworks.com/matlabcentral/fileexchange/118680-mountain-gazelle-optimizer
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://www.sciencedirect.com/science/article/abs/pii/S0965997822001831
+    2. https://www.mathworks.com/matlabcentral/fileexchange/118680-mountain-gazelle-optimizer
+
+    References
+    ~~~~~~~~~~
+    1. Abdollahzadeh, B., Gharehchopogh, F. S., Khodadadi, N., & Mirjalili, S. (2022).
+       Mountain gazelle optimizer: a new nature-inspired metaheuristic algorithm for
+       global optimization problems. Advances in Engineering Software, 174, 103282.
 
     Examples
     ~~~~~~~~
@@ -34,18 +49,11 @@ class OriginalMGO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Abdollahzadeh, B., Gharehchopogh, F. S., Khodadadi, N., & Mirjalili, S. (2022). Mountain gazelle optimizer: a new
-    nature-inspired metaheuristic algorithm for global optimization problems. Advances in Engineering Software, 174, 103282.
     """
+
+    OPT_INFO = OptInfo(name="Mountain Gazelle Optimizer", year=2022, difficulty="medium", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])

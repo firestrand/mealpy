@@ -4,18 +4,21 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-from typing import List, Union, Tuple, Dict
+from __future__ import annotations
+
+from typing import List, Union, Tuple, Dict, ClassVar
 import random
 import numpy as np
 from tqdm import tqdm
+from mealpy.utils.opt_info import OptInfo
 from mealpy.utils.agent import Agent
 from mealpy.utils.problem import Problem
-from math import gamma
 from mealpy.utils.history import History
 from mealpy.utils.target import Target
 from mealpy.utils.termination import Termination
 from mealpy.utils.logger import Logger
 from mealpy.utils.validator import Validator
+from math import gamma as mgama
 import concurrent.futures as parallel
 from functools import partial
 import os
@@ -26,8 +29,8 @@ class Optimizer:
     """
     The base class of all algorithms. All methods in this class will be inherited
 
-    Notes
-    ~~~~~
+    Note
+    ----
     + The function solve() is the most important method, trained the model
     + The parallel (multithreading or multiprocessing) is used in method: generate_population(), update_target_for_population()
     + The general format of:
@@ -42,12 +45,14 @@ class Optimizer:
     AVAILABLE_MODES = ["process", "thread", "swarm"]
     PARALLEL_MODES = ["process", "thread"]
     SUPPORTED_ARRAYS = [list, tuple, np.ndarray]
+    OPT_INFO: ClassVar[OptInfo | None] = None
+
 
     def __init__(self, **kwargs):
         super(Optimizer, self).__init__()
         self.epoch, self.pop_size = None, None
         self.mode, self.n_workers, self.name = None, None, None
-        self.pop, self.g_best, self.g_worst = None, Agent(), None
+        self.pop, self.g_best, self.g_worst = None, None, None
         self.problem, self.logger, self.history = None, None, None
         self.__set_keyword_arguments(kwargs)
         self.validator = Validator(log_to="console", log_file=None)
@@ -368,7 +373,7 @@ class Optimizer:
         Returns:
             The valid solution based on optimizer's strategy
         """
-        return solution
+        return np.clip(solution, self.problem.lb, self.problem.ub)
 
     def correct_solution(self, solution: np.ndarray) -> np.ndarray:
         """
@@ -449,32 +454,27 @@ class Optimizer:
         return [agent.copy() for agent in pop]
 
     @staticmethod
-    def get_sorted_population(pop: List[Agent], minmax: str = "min", return_index: bool = False) -> List[Agent]:
+    def get_sorted_population(pop: List[Agent], minmax: str = "min") -> Tuple[List[Agent], List]:
         """
         Get sorted population based on type (minmax) of problem
 
         Args:
             pop: The population
             minmax: The type of the problem
-            return_index: Return the sorted index or not
 
         Returns:
-            Sorted population (1st agent is the best, last agent is the worst
-            Sorted index (Optional)
+            Sorted population (1st agent is the best, last agent is the worst)
+            Sorted index
         """
-
         list_fits = [agent.target.fitness for agent in pop]
         indices = np.argsort(list_fits).tolist()
         if minmax == "max":
             indices = indices[::-1]
         pop_new = [pop[idx] for idx in indices]
-        if return_index:
-            return pop_new, indices
-        else:
-            return pop_new
+        return pop_new, indices
 
     @staticmethod
-    def get_best_agent(pop: List[Agent], minmax: str = "min") -> Agent:
+    def get_best_agent(pop: List[Agent], minmax: str = "min") -> Tuple[Agent, int]:
         """
         Args:
             pop: The population of agents
@@ -482,20 +482,13 @@ class Optimizer:
 
         Returns:
             The best agent
+            The index of best agent
         """
-        pop = Optimizer.get_sorted_population(pop, minmax)
-        return pop[0].copy()
+        pop, indices = Optimizer.get_sorted_population(pop, minmax)
+        return pop[0].copy(), indices[0]
 
     @staticmethod
-    def get_index_best(pop: List[Agent], minmax: str = "min") -> int:
-        fit_list = np.array([agent.target.fitness for agent in pop])
-        if minmax == "min":
-            return np.argmin(fit_list)
-        else:
-            return np.argmax(fit_list)
-
-    @staticmethod
-    def get_worst_agent(pop: List[Agent], minmax: str = "min") -> Agent:
+    def get_worst_agent(pop: List[Agent], minmax: str = "min") -> Tuple[Agent, int]:
         """
         Args:
             pop: The population of agents
@@ -503,36 +496,44 @@ class Optimizer:
 
         Returns:
             The worst agent
+            The index of worst agent (Optional)
         """
-        pop = Optimizer.get_sorted_population(pop, minmax)
-        return pop[-1].copy()
+        pop, indices = Optimizer.get_sorted_population(pop, minmax)
+        return pop[-1].copy(), indices[-1]
 
     @staticmethod
-    def get_special_agents(pop: List[Agent] = None, n_best: int = 3, n_worst: int = 3,
-                           minmax: str = "min") -> Tuple[List[Agent], Union[List[Agent], None], Union[List[Agent], None]]:
+    def get_special_agents(pop: List['Agent'] = None, n_best: int = 3, n_worst: int = 3, minmax: str = "min",
+                           return_index: bool = False) -> Tuple[List['Agent'], Union[List['Agent'], List[int], None], Union[List['Agent'], List[int], None]]:
         """
-        Get special agents include sorted population, n1 best agents, n2 worst agents
+        Get special agents including sorted population, n1 best agents (or indices), n2 worst agents (or indices).
 
         Args:
-            pop: The population
-            n_best: Top n1 best agents, default n1=3, good level reduction
-            n_worst: Top n2 worst agents, default n2=3, worst level reduction
-            minmax: The problem type
+            pop: The original population.
+            n_best: Top n1 best agents, default n1=3, good level reduction.
+            n_worst: Top n2 worst agents, default n2=3, worst level reduction.
+            minmax: The problem type.
+            return_index: Return the original index instead of the Agent object.
 
         Returns:
-            The sorted_population, n1 best agents and n2 worst agents
+            The sorted_population, n1 best agents (or indices), and n2 worst agents (or indices).
         """
-        pop = Optimizer.get_sorted_population(pop, minmax)
-        if n_best is None:
-            if n_worst is None:
-                return pop, None, None
+
+        sorted_pop, indexes = Optimizer.get_sorted_population(pop, minmax)
+        best_res = None
+        if n_best is not None:
+            if return_index:
+                best_res = indexes[:n_best]
             else:
-                return pop, None, [agent.copy() for agent in pop[::-1][:n_worst]]
-        else:
-            if n_worst is None:
-                return pop, [agent.copy() for agent in pop[:n_best]], None
+                best_res = [agent.copy() for agent in sorted_pop[:n_best]]
+
+        worst_res = None
+        if n_worst is not None:
+            if return_index:
+                worst_res = indexes[::-1][:n_worst]
             else:
-                return pop, [agent.copy() for agent in pop[:n_best]], [agent.copy() for agent in pop[::-1][:n_worst]]
+                worst_res = [agent.copy() for agent in sorted_pop[::-1][:n_worst]]
+        return sorted_pop, best_res, worst_res
+
 
     @staticmethod
     def get_special_fitness(pop: List[Agent] = None, minmax: str = "min") -> Tuple[Union[float, np.ndarray], float, float]:
@@ -547,7 +548,7 @@ class Optimizer:
             The total fitness, the best fitness, and the worst fitness
         """
         total_fitness = np.sum([agent.target.fitness for agent in pop])
-        pop = Optimizer.get_sorted_population(pop, minmax)
+        pop, _ = Optimizer.get_sorted_population(pop, minmax)
         return total_fitness, pop[0].target.fitness, pop[-1].target.fitness
 
     @staticmethod
@@ -602,7 +603,7 @@ class Optimizer:
         Returns:
             The sorted and trimmed population with pop_size size
         """
-        pop = Optimizer.get_sorted_population(pop, minmax)
+        pop, _ = Optimizer.get_sorted_population(pop, minmax)
         return pop[:pop_size]
 
     def update_global_best_agent(self, pop: List[Agent], save: bool = True) -> Union[List, Tuple]:
@@ -617,7 +618,7 @@ class Optimizer:
         Returns:
             list: Sorted population and the global best solution
         """
-        sorted_pop = self.get_sorted_population(pop, self.problem.minmax)
+        sorted_pop, _ = self.get_sorted_population(pop, self.problem.minmax)
         c_best, c_worst = sorted_pop[0], sorted_pop[-1]
         if save:
             ## Save current best
@@ -641,6 +642,33 @@ class Optimizer:
             global_worst = self.get_better_agent(c_worst, self.history.list_global_worst[-1], self.problem.minmax, reverse=True)
             self.history.list_global_worst[-1] = global_worst
             return sorted_pop, global_better
+
+    @staticmethod
+    def sample_indexes_exclude_one(generator, pop_size: int, exclude_idx: int, n_samples: int, replace: bool=False):
+        """
+        Randomly select 'n_samples' unique indices excluding 'exclude_idx' using the highly optimized Offset Trick.
+        Returns a scalar if n_samples == 1, otherwise returns a numpy array.
+        """
+        # Select n_samples random indices from 0 to (pop_size - 2)
+        rand_indices = generator.choice(pop_size - 1, size=n_samples, replace=replace)
+        # Shift indices that are greater than or equal to exclude_idx
+        rand_indices[rand_indices >= exclude_idx] += 1
+        return rand_indices.item() if n_samples == 1 else rand_indices
+
+    @staticmethod
+    def sample_indexes_exclude_list(generator, pop_size: int, exclude_list: Union[list, np.ndarray], n_samples: int, replace: bool=False):
+        """
+        Randomly select 'n_samples' unique indices excluding 'exclude_list'  using Boolean Masking.
+        Returns a scalar if n_samples == 1, otherwise returns a numpy array.
+        """
+        # Create mask and find valid candidates
+        mask = np.ones(pop_size, dtype=bool)
+        mask[exclude_list] = False
+        valid_candidates = np.nonzero(mask)[0]
+        # Randomly choose from the valid candidates
+        result = generator.choice(valid_candidates, size=n_samples, replace=replace)
+        # Return scalar if size is 1, else return the array
+        return result.item() if n_samples == 1 else result
 
     ## Selection techniques
     def get_index_roulette_wheel_selection(self, list_fitness: np.array):
@@ -712,7 +740,7 @@ class Optimizer:
         """
         # u and v are two random variables which follow self.generator.normal distribution
         # sigma_u : standard deviation of u
-        sigma_u = np.power(gamma(1. + beta) * np.sin(np.pi * beta / 2) / (gamma((1 + beta) / 2.) * beta * np.power(2., (beta - 1) / 2)), 1. / beta)
+        sigma_u = np.power(mgama(1. + beta) * np.sin(np.pi * beta / 2) / (mgama((1 + beta) / 2.) * beta * np.power(2., (beta - 1) / 2)), 1. / beta)
         # sigma_v : standard deviation of v
         sigma_v = 1
         size = 1 if size is None else size

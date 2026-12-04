@@ -6,32 +6,83 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo, ScientificConcern
 
 
 class OriginalSOO(Optimizer):
     """
     The original version of: Stellar Oscillation Optimizer (SOO)
 
-    Notes:
-        + The MATLAB code in the link below by the author is completely different from the pseudocode in
-        the original paper. I don’t understand how the author could write such an incorrect implementation
-        and still obtain good results. There are only two possibilities: either the author fabricated the
-        results in the paper, or the paper itself is fundamentally flawed.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
 
-        + For example, you can see equation number 8 — it involves taking the average of two new positions.
-        However, in the code, it is incorrectly implemented as position 1 plus half of position 2.
-        Even more concerning is that the pseudocode in the paper is completely different from the actual code.
-        The MATLAB coding quality is really poor. In the pseudocode, it states that the fitness should be
-        calculated and the global best as well as the top 3 best should be updated — yet this is entirely missing in the code.
+    Danger
+    ------
+    1. The MATLAB code in the link below by the author is completely different from the pseudocode in
+       the original paper. I don’t understand how the first author could write such an incorrect
+       implementation and still obtain good results. There are only two possibilities: either the author
+       fabricated the results in the paper, or the paper itself is fundamentally flawed.
+    2. For example, you can see equation number 8 — it involves taking the average of two new positions.
+       However, in the code, it is incorrectly implemented as position 1 plus half of position 2.
+       Even more concerning is that the pseudocode in the paper is completely different from the actual code.
+       The MATLAB coding quality is really poor. In the pseudocode, it states that the fitness
+       should be calculated and the global best as well as the top 3 best should be updated,
+       yet this is entirely missing in the code.
+    3. Therefore, I do not recommend users to use this algorithm, as it lacks integrity between
+       the results in the paper and the actual experimental implementation.
 
-        + Therefore, I do not recommend users to use this algorithm, as it lacks integrity between the
-        results in the paper and the actual experimental implementation.
+    Note
+    ----
+    This implementation primarily follows the equations and Algorithm 1 in
+    the paper. Several differences exist between the paper and the released source:
 
-    Links:
-        1. https://mathworks.com/matlabcentral/fileexchange/161921-stellar-oscillation-optimizer-meta-heuristic-optimimization
+    - Eq. (8) defines `x_new = r3 * (x_osc1 + x_osc2) / 2`, whereas the
+      Python source computes `r3 * (x_osc1 + x_osc2 / 2)`. This
+      implementation follows the published equation.
+    - Algorithm 1 describes a single oscillator population updated through
+      Eqs. (6)-(11). The source instead maintains two separate arrays,
+      `updated_star_positions` and `star_positions`, whose search processes
+      evolve largely independently. This implementation follows the
+      single-population description in the paper.
+    - Algorithm 1 evaluates the position obtained from Eq. (8) immediately.
+      The source evaluates the previous `updated_star_positions` first and
+      applies Eqs. (6)-(8) afterwards, so those positions are not evaluated
+      until the following iteration. This implementation follows Algorithm 1.
+    - Eq. (12) only specifies updating the global best and does not define
+      greedy parent-child selection after Eq. (11). The released source does
+      use greedy selection for this second movement; that rule is retained
+      here because otherwise the paper does not specify a survivor rule.
+    - The paper defines P0 and Delta_P symbolically but does not clearly give
+      universal default values for the main algorithm. The released source
+      uses P0 = 3.0 and Delta_P = 0.001; these are used as defaults here.
+    - The paper only states that x_r1, x_r2, and x_r3 are randomly selected
+      oscillators. The source selects three distinct oscillators excluding
+      the current one; this implementation follows that clarification.
+    - Boundary handling is not mathematically defined in the paper. The
+      released source uses clipping; Mealpy's standard solution correction
+      is used here.
+
+    SOO performs two position-generation stages per iteration. Therefore,
+    this implementation requires approximately `2 * pop_size` new objective
+    evaluations per iteration, in addition to the initial population.
+
+
+    Links
+    -----
+    1. https://mathworks.com/matlabcentral/fileexchange/161921-stellar-oscillation-optimizer-meta-heuristic-optimimization
+    2. https://doi.org/10.1007/s10586-024-04976-5
+
+    References
+    ----------
+    1. Rodan, A., Al-Tamimi, A. K., Al-Alnemer, L., & Mirjalili, S. (2025). Stellar oscillation
+       optimizer: a nature-inspired metaheuristic optimization algorithm. Cluster Computing, 28(6), 362.
 
     Examples
-    ~~~~~~~~
+    --------
     >>> import numpy as np
     >>> from mealpy import FloatVar, SOO
     >>>
@@ -48,19 +99,16 @@ class OriginalSOO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Rodan, A., Al-Tamimi, A. K., Al-Alnemer, L., & Mirjalili, S. (2025).
-    Stellar oscillation optimizer: a nature-inspired metaheuristic optimization algorithm. Cluster Computing, 28(6), 362.
     """
 
+    OPT_INFO = OptInfo(name="Stellar Oscillation Optimizer", year=2025, difficulty="medium", kind="original",
+                       scientific_status="questionable",
+                       concerns=(
+                           ScientificConcern.INCORRECT_EQUATIONS, ScientificConcern.CODE_PSEUDOCODE_MISMATCH,
+                           ScientificConcern.AMBIGUOUS_METHODOLOGY, ScientificConcern.POOR_REPRODUCIBILITY
+                       ))
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])

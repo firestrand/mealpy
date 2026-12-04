@@ -4,21 +4,31 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo, ScientificConcern
 
 
 class OriginalCGO(Optimizer):
     """
     The original version of: Chaos Game Optimization (CGO)
 
-    Links:
-        1. https://doi.org/10.1007/s10462-020-09867-w
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [10, 10000]. Default is 100.
 
-    Notes:
-        + 4th seed is mutation process, but it is not clear mutation on multiple variables or 1 variable
-        + There is no usage of the variable alpha 4th in the paper
-        + The replacement of the worst solutions by generated seed are not clear (Lots of grammar errors in this section)
+    .. caution::
+       + 4th seed is mutation process, but it is not clear mutation on multiple variables or 1 variable
+       + There is no usage of the variable alpha 4th in the paper
+       + The replacement of the worst solutions by generated seed are not clear (Lots of grammar errors in this section)
+
+    References
+    ~~~~~~~~~~
+    1. Talatahari, S. and Azizi, M., 2021.
+       Chaos Game Optimization: a novel metaheuristic algorithm. Artificial Intelligence Review, 54(2), pp.917-1004.
+       https://doi.org/10.1007/s10462-020-09867-w
 
     Examples
     ~~~~~~~~
@@ -39,19 +49,15 @@ class OriginalCGO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Talatahari, S. and Azizi, M., 2021. Chaos Game Optimization: a novel metaheuristic algorithm.
-    Artificial Intelligence Review, 54(2), pp.917-1004.
     """
 
+    OPT_INFO = OptInfo(name="Chaos Game Optimization", year=2021, difficulty="easy", kind="original",
+                       scientific_status="questionable",
+                       concerns=(
+                           ScientificConcern.AMBIGUOUS_METHODOLOGY, ScientificConcern.QUESTIONABLE_MATH
+                       ))
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -98,5 +104,5 @@ class OriginalCGO(Optimizer):
             agent3 = self.generate_agent(seed3)
             agent4 = self.generate_agent(seed4)
             ## Lots of grammar errors in this section, so confused to understand which strategy they are using
-            best_seed = self.get_best_agent([agent1, agent2, agent3, agent4], self.problem.minmax)
+            best_seed, _ = self.get_best_agent([agent1, agent2, agent3, agent4], self.problem.minmax)
             self.pop[idx] = self.get_better_agent(best_seed, self.pop[idx], self.problem.minmax)

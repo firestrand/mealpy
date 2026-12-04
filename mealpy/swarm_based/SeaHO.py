@@ -6,15 +6,29 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalSeaHO(Optimizer):
     """
     The original version of: Sea-Horse Optimization (SeaHO)
 
-    Links:
-        1. https://link.springer.com/article/10.1007/s10489-022-03994-3
-        2. https://www.mathworks.com/matlabcentral/fileexchange/115945-sea-horse-optimizer
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://link.springer.com/article/10.1007/s10489-022-03994-3
+    2. https://www.mathworks.com/matlabcentral/fileexchange/115945-sea-horse-optimizer
+
+    References
+    ~~~~~~~~~~
+    1. Zhao, S., Zhang, T., Ma, S., & Wang, M. (2022). Sea-horse optimizer: a novel nature-inspired
+       meta-heuristic for global optimization problems. Applied Intelligence, 1-28.
 
     Examples
     ~~~~~~~~
@@ -34,19 +48,11 @@ class OriginalSeaHO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Zhao, S., Zhang, T., Ma, S., & Wang, M. (2022). Sea-horse optimizer: a novel nature-inspired
-    meta-heuristic for global optimization problems. Applied Intelligence, 1-28.
     """
 
+    OPT_INFO = OptInfo(name="Sea-Horse Optimization", year=2022, difficulty="medium", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -96,7 +102,7 @@ class OriginalSeaHO(Optimizer):
                 pop_child[-1].target = self.get_target(pos_new)
         if self.mode in self.AVAILABLE_MODES:
             pop_child = self.update_target_for_population(pop_child)
-        pop_child = self.get_sorted_population(pop_child, self.problem.minmax)         # Sorted population
+        pop_child, _ = self.get_sorted_population(pop_child, self.problem.minmax)         # Sorted population
 
         # The reproductive behavior of sea horses
         dads = pop_child[:int(self.pop_size/2)]

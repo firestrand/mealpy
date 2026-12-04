@@ -3,30 +3,43 @@
 #       Email: nguyenthieu2102@gmail.com            %
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
+from os import replace
 
 import numpy as np
 from mealpy.optimizer import Optimizer
 from scipy.stats import cauchy
 from mealpy.utils.agent import Agent
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalDE(Optimizer):
     """
     The original version of: Differential Evolution (DE)
 
-    Links:
-        1. https://doi.org/10.1016/j.swevo.2018.10.006
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    wf : float
+        Weighting factor, in range (-3.0, 3.0). Default is 0.1.
+    cr : float
+        Crossover rate, in range [0.5, 0.95]. Default is 0.9.
+    strategy : int
+        There are lots of variant version of DE algorithm, in range [0, 5].
+        - 0: DE/rand/1/bin
+        - 1: DE/best/1/bin
+        - 2: DE/best/2/bin
+        - 3: DE/rand/2/bin
+        - 4: DE/current-to-best/1/bin
+        - 5: DE/current-to-rand/1/bin
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + wf (float): [-1., 1.0], weighting factor, default = 0.1
-        + cr (float): [0.5, 0.95], crossover rate, default = 0.9
-        + strategy (int): [0, 5], there are lots of variant version of DE algorithm,
-            + 0: DE/current-to-rand/1/bin
-            + 1: DE/best/1/bin
-            + 2: DE/best/2/bin
-            + 3: DE/rand/2/bin
-            + 4: DE/current-to-best/1/bin
-            + 5: DE/current-to-rand/1/bin
+    References
+    ~~~~~~~~~~
+    1. Storn, R., & Price, K. (1997). Differential evolution–a simple and efficient heuristic for global
+       optimization over continuous spaces. Journal of global optimization, 11(4), 341-359.
+       https://doi.org/10.1023/A:1008202821328
 
     Examples
     ~~~~~~~~
@@ -46,12 +59,9 @@ class OriginalDE(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Mohamed, A.W., Hadi, A.A. and Jambi, K.M., 2019. Novel mutation strategy for enhancing SHADE and
-    LSHADE algorithms for global numerical optimization. Swarm and Evolutionary Computation, 50, p.100455.
     """
+
+    OPT_INFO = OptInfo(name="Differential Evolution", year=1995, difficulty="easy", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, wf: float = 0.1, cr: float = 0.9, strategy: int = 0, **kwargs: object) -> None:
         """
@@ -73,6 +83,8 @@ class OriginalDE(Optimizer):
 
     def mutation__(self, current_pos, new_pos):
         condition = self.generator.random(self.problem.n_dims) < self.cr
+        j_rand = self.generator.integers(self.problem.n_dims)
+        condition[j_rand] = True
         pos_new = np.where(condition, new_pos, current_pos)
         return self.correct_solution(pos_new)
 
@@ -83,89 +95,117 @@ class OriginalDE(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        pop = []
+        # Keep the parent generation fixed while generating all trial vectors.
+        pop_old = self.pop.copy()
+        best_agent, _ = self.get_best_agent(pop_old, self.problem.minmax)
+        best_pos = best_agent.solution
+        pop_new = []
+
         if self.strategy == 0:
-            # Choose 3 random element and different to i
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 3, replace=False)
-                pos_new = self.pop[idx_list[0]].solution + self.wf * (self.pop[idx_list[1]].solution - self.pop[idx_list[2]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/rand/1/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=3, replace=False)
+                pos_new = (pop_old[idx_list[0]].solution + self.wf * (pop_old[idx_list[1]].solution - pop_old[idx_list[2]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         elif self.strategy == 1:
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 2, replace=False)
-                pos_new = self.g_best.solution + self.wf * (self.pop[idx_list[0]].solution - self.pop[idx_list[1]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/best/1/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=2, replace=False)
+                pos_new = (best_pos + self.wf * (pop_old[idx_list[0]].solution - pop_old[idx_list[1]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         elif self.strategy == 2:
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 4, replace=False)
-                pos_new = self.g_best.solution + self.wf * (self.pop[idx_list[0]].solution - self.pop[idx_list[1]].solution) + \
-                          self.wf * (self.pop[idx_list[2]].solution - self.pop[idx_list[3]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/best/2/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=4, replace=False)
+                pos_new = (best_pos + self.wf * (pop_old[idx_list[0]].solution - pop_old[idx_list[1]].solution)
+                        + self.wf * (pop_old[idx_list[2]].solution - pop_old[idx_list[3]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         elif self.strategy == 3:
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 5, replace=False)
-                pos_new = self.pop[idx_list[0]].solution + self.wf * (self.pop[idx_list[1]].solution - self.pop[idx_list[2]].solution) + \
-                          self.wf * (self.pop[idx_list[3]].solution - self.pop[idx_list[4]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/rand/2/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=5, replace=False)
+                pos_new = ( pop_old[idx_list[0]].solution + self.wf * (pop_old[idx_list[1]].solution - pop_old[idx_list[2]].solution)
+                        + self.wf * (pop_old[idx_list[3]].solution - pop_old[idx_list[4]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         elif self.strategy == 4:
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 2, replace=False)
-                pos_new = self.pop[idx].solution + self.wf * (self.g_best.solution - self.pop[idx].solution) + \
-                          self.wf * (self.pop[idx_list[0]].solution - self.pop[idx_list[1]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/current-to-best/1/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=2, replace=False)
+                pos_new = (pop_old[idx].solution + self.wf * (best_pos - pop_old[idx].solution)
+                        + self.wf * (pop_old[idx_list[0]].solution - pop_old[idx_list[1]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         else:
-            for idx in range(0, self.pop_size):
-                idx_list = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}), 3, replace=False)
-                pos_new = self.pop[idx].solution + self.wf * (self.pop[idx_list[0]].solution - self.pop[idx].solution) + \
-                          self.wf * (self.pop[idx_list[1]].solution - self.pop[idx_list[2]].solution)
-                pos_new = self.mutation__(self.pop[idx].solution, pos_new)
+            # DE/current-to-rand/1/bin
+            for idx in range(self.pop_size):
+                idx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, exclude_idx=idx, n_samples=3, replace=False)
+                pos_new = (pop_old[idx].solution + self.wf * (pop_old[idx_list[0]].solution - pop_old[idx].solution)
+                        + self.wf * (pop_old[idx_list[1]].solution - pop_old[idx_list[2]].solution))
+                pos_new = self.mutation__(pop_old[idx].solution, pos_new)
                 agent = self.generate_empty_agent(pos_new)
-                pop.append(agent)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     agent.target = self.get_target(pos_new)
-                    self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+                    self.pop[idx] = self.get_better_agent(agent, pop_old[idx], self.problem.minmax)
+
         if self.mode in self.AVAILABLE_MODES:
-            pop = self.update_target_for_population(pop)
-            self.pop = self.greedy_selection_population(self.pop, pop, self.problem.minmax)
+            pop_new = self.update_target_for_population(pop_new)
+            self.pop = self.greedy_selection_population(pop_old, pop_new, self.problem.minmax)
 
 
 class JADE(Optimizer):
     """
-    The original version of: Differential Evolution (JADE)
+    The original version of: Adaptive Differential Evolution (JADE)
 
-    Links:
-        1. https://doi.org/10.1109/TEVC.2009.2014613
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    miu_f : float
+        Initial adaptive f, in range (0.0, 1.0). Default is 0.5.
+    miu_cr : float
+        Initial adaptive cr, in range (0.0, 1.0). Default is 0.5.
+    pt : float
+        The percent of top best agents (p in the paper), in range (0.0, 1.0). Default is 0.1.
+    ap : float
+        The Adaptation Parameter control value of f and cr (c in the paper), in range (0.0, 1.0). Default is 0.1.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + miu_f (float): [0.4, 0.6], initial adaptive f, default = 0.5
-        + miu_cr (float): [0.4, 0.6], initial adaptive cr, default = 0.5
-        + pt (float): [0.05, 0.2], The percent of top best agents (p in the paper), default = 0.1
-        + ap (float): [0.05, 0.2], The Adaptation Parameter control value of f and cr (c in the paper), default=0.1
+    References
+    ~~~~~~~~~~
+    1. Zhang, J. and Sanderson, A.C., 2009.
+       JADE: adaptive differential evolution with optional external archive.
+       IEEE Transactions on evolutionary computation, 13(5), pp.945-958. https://doi.org/10.1109/TEVC.2009.2014613
 
     Examples
     ~~~~~~~~
@@ -185,12 +225,9 @@ class JADE(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Zhang, J. and Sanderson, A.C., 2009. JADE: adaptive differential evolution with optional
-    external archive. IEEE Transactions on evolutionary computation, 13(5), pp.945-958.
     """
+
+    OPT_INFO = OptInfo(name="Adaptive Differential Evolution", year=2009, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, miu_f: float = 0.5,
                  miu_cr: float = 0.5, pt: float = 0.1, ap: float = 0.1, **kwargs: object) -> None:
@@ -236,7 +273,7 @@ class JADE(Optimizer):
         list_cr = list()
         temp_f = list()
         temp_cr = list()
-        pop_sorted = self.get_sorted_population(self.pop, self.problem.minmax)
+        pop_sorted, _ = self.get_sorted_population(self.pop, self.problem.minmax)
         pop = []
         for idx in range(0, self.pop_size):
             ## Calculate adaptive parameter cr and f
@@ -298,8 +335,19 @@ class SADE(Optimizer):
     """
     The original version of: Self-Adaptive Differential Evolution (SADE)
 
-    Links:
-        1. https://doi.org/10.1109/CEC.2005.1554904
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+
+    References
+    ~~~~~~~~~~
+    1. Qin, A.K. and Suganthan, P.N., 2005, September.
+       Self-adaptive differential evolution algorithm for numerical optimization.
+       In 2005 IEEE congress on evolutionary computation (Vol. 2, pp. 1785-1791). IEEE.
+       https://doi.org/10.1109/CEC.2005.1554904
 
     Examples
     ~~~~~~~~
@@ -319,12 +367,9 @@ class SADE(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Qin, A.K. and Suganthan, P.N., 2005, September. Self-adaptive differential evolution algorithm for
-    numerical optimization. In 2005 IEEE congress on evolutionary computation (Vol. 2, pp. 1785-1791). IEEE.
     """
+
+    OPT_INFO = OptInfo(name="Self-Adaptive Differential Evolution", year=2005, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -414,13 +459,21 @@ class SADE(Optimizer):
 
 class SAP_DE(Optimizer):
     """
-    The original version of: Differential Evolution with Self-Adaptive Populations (SAP_DE)
+    The original version of: Self-Adaptive Populations Differential Evolution (SAP-DE)
 
-    Links:
-        1. https://doi.org/10.1007/s00500-005-0537-1
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 1000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    branch : str
+        Gaussian (absolute) or uniform (relative) method, in ["ABS", "REL"]. Default is "ABS".
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + branch (str): ["ABS" or "REL"], gaussian (absolute) or uniform (relative) method
+    References
+    ~~~~~~~~~~
+    1. Teo, J., 2006. Exploring dynamic self-adaptive populations in differential evolution.
+       Soft Computing, 10(8), pp.673-686. https://doi.org/10.1007/s00500-005-0537-1
 
     Examples
     ~~~~~~~~
@@ -440,19 +493,11 @@ class SAP_DE(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Teo, J., 2006. Exploring dynamic self-adaptive populations in differential evolution. Soft Computing, 10(8), pp.673-686.
     """
 
+    OPT_INFO = OptInfo(name="Self-Adaptive Populations Differential Evolution", year=2006, difficulty="medium", kind="variant")
+
     def __init__(self, epoch: int = 1000, pop_size: int = 100, branch: str = "ABS", **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-            branch (str): gaussian (absolute) or uniform (relative) method
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -542,6 +587,6 @@ class SAP_DE(Optimizer):
         if m_new <= self.pop_size:
             self.pop = pop[:m_new]
         else:
-            pop_sorted = self.get_sorted_population(pop, self.problem.minmax)
+            pop_sorted, _ = self.get_sorted_population(pop, self.problem.minmax)
             self.pop = pop + pop_sorted[:m_new - self.pop_size]
         self.pop_size = len(self.pop)

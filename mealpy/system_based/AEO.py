@@ -6,15 +6,29 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalAEO(Optimizer):
     """
     The original version of: Artificial Ecosystem-based Optimization (AEO)
 
-    Links:
-        1. https://doi.org/10.1007/s00521-019-04452-x
-        2. https://www.mathworks.com/matlabcentral/fileexchange/72685-artificial-ecosystem-based-optimization-aeo
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://doi.org/10.1007/s00521-019-04452-x
+    2. https://www.mathworks.com/matlabcentral/fileexchange/72685-artificial-ecosystem-based-optimization-aeo
+
+    References
+    ~~~~~~~~~~
+    1. Zhao, W., Wang, L. and Zhang, Z., 2020. Artificial ecosystem-based optimization: a novel
+       nature-inspired meta-heuristic algorithm. Neural Computing and Applications, 32(13), pp.9383-9425.
 
     Examples
     ~~~~~~~~
@@ -34,19 +48,11 @@ class OriginalAEO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Zhao, W., Wang, L. and Zhang, Z., 2020. Artificial ecosystem-based optimization: a novel
-    nature-inspired meta-heuristic algorithm. Neural Computing and Applications, 32(13), pp.9383-9425.
     """
 
+    OPT_INFO = OptInfo(name="Artificial Ecosystem-based Optimization", year=2020, difficulty="medium", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -97,7 +103,7 @@ class OriginalAEO(Optimizer):
             pop_new = self.update_target_for_population(pop_new)
             self.pop[:-1] = self.greedy_selection_population(self.pop[:-1], pop_new, self.problem.minmax)
         ## find current best used in decomposition
-        best = self.get_best_agent(self.pop, self.problem.minmax)
+        best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         ## Decomposition
         ### Eq. 10, 11, 12, 9
         pop_child = []
@@ -120,10 +126,21 @@ class OriginalAEO(Optimizer):
 
 class ImprovedAEO(OriginalAEO):
     """
-    The original version of: Improved Artificial Ecosystem-based Optimization (ImprovedAEO)
+    The original version of: Improved Artificial Ecosystem-based Optimization (IAEO)
 
-    Links:
-        1. https://doi.org/10.1016/j.ijhydene.2020.06.256
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Rizk-Allah, R.M. and El-Fergany, A.A., 2021.
+       Artificial ecosystem optimizer for parameters identification of proton exchange membrane fuel cells model.
+       International Journal of Hydrogen Energy, 46(75), pp.37612-37627.
+       https://doi.org/10.1016/j.ijhydene.2020.06.256
 
     Examples
     ~~~~~~~~
@@ -143,12 +160,9 @@ class ImprovedAEO(OriginalAEO):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Rizk-Allah, R.M. and El-Fergany, A.A., 2021. Artificial ecosystem optimizer for parameters identification of
-    proton exchange membrane fuel cells model. International Journal of Hydrogen Energy, 46(75), pp.37612-37627.
     """
+
+    OPT_INFO = OptInfo(name="Improved Artificial Ecosystem-based Optimization", year=2021, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -202,7 +216,7 @@ class ImprovedAEO(OriginalAEO):
             pop_new = self.update_target_for_population(pop_new)
             self.pop[:-1] = self.greedy_selection_population(self.pop[:-1], pop_new, self.problem.minmax)
         ## find current best used in decomposition
-        best = self.get_best_agent(self.pop, self.problem.minmax)
+        best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         ## Decomposition
         ### Eq. 10, 11, 12, 9
         pop_child = []
@@ -236,8 +250,18 @@ class EnhancedAEO(Optimizer):
     """
     The original version of: Enhanced Artificial Ecosystem-Based Optimization (EAEO)
 
-    Links:
-        1. https://doi.org/10.1109/ACCESS.2020.3027654
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Eid, A., Kamel, S., Korashy, A. and Khurshaid, T., 2020.
+       An enhanced artificial ecosystem-based optimization for optimal allocation of multiple distributed generations.
+       IEEE Access, 8, pp.178493-178513. https://doi.org/10.1109/ACCESS.2020.3027654
 
     Examples
     ~~~~~~~~
@@ -257,19 +281,11 @@ class EnhancedAEO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Eid, A., Kamel, S., Korashy, A. and Khurshaid, T., 2020. An enhanced artificial ecosystem-based
-    optimization for optimal allocation of multiple distributed generations. IEEE Access, 8, pp.178493-178513.
     """
 
+    OPT_INFO = OptInfo(name="Enhanced Artificial Ecosystem-Based Optimization", year=2020, difficulty="medium", kind="variant")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -332,7 +348,7 @@ class EnhancedAEO(Optimizer):
             pop_new = self.update_target_for_population(pop_new)
             self.pop[:-1] = self.greedy_selection_population(self.pop[:-1], pop_new, self.problem.minmax)
         ## find current best used in decomposition
-        best = self.get_best_agent(self.pop, self.problem.minmax)
+        best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         ## Decomposition
         ### Eq. 10, 11, 12, 9
         pop_child = []
@@ -366,8 +382,19 @@ class ModifiedAEO(Optimizer):
     """
     The original version of: Modified Artificial Ecosystem-Based Optimization (MAEO)
 
-    Links:
-        1. https://doi.org/10.1109/ACCESS.2020.2973351
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Menesy, A.S., Sultan, H.M., Korashy, A., Banakhr, F.A., Ashmawy, M.G. and Kamel, S., 2020.
+       Effective parameter extraction of different polymer electrolyte membrane fuel cell stack models using
+       a modified artificial ecosystem optimization algorithm. IEEE Access, 8, pp.31892-31909.
+       https://doi.org/10.1109/ACCESS.2020.2973351
 
     Examples
     ~~~~~~~~
@@ -387,20 +414,11 @@ class ModifiedAEO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Menesy, A.S., Sultan, H.M., Korashy, A., Banakhr, F.A., Ashmawy, M.G. and Kamel, S., 2020. Effective
-    parameter extraction of different polymer electrolyte membrane fuel cell stack models using a
-    modified artificial ecosystem optimization algorithm. IEEE Access, 8, pp.31892-31909.
     """
 
+    OPT_INFO = OptInfo(name="Modified Artificial Ecosystem-Based Optimization", year=2020, difficulty="medium", kind="variant")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -452,7 +470,7 @@ class ModifiedAEO(Optimizer):
             pop_new = self.update_target_for_population(pop_new)
             self.pop[:-1] = self.greedy_selection_population(self.pop[:-1], pop_new, self.problem.minmax)
         ## find current best used in decomposition
-        best = self.get_best_agent(self.pop, self.problem.minmax)
+        best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         ## Decomposition
         ### Eq. 10, 11, 12, 9
         pop_child = []
@@ -486,9 +504,18 @@ class AugmentedAEO(Optimizer):
     """
     The original version of: Augmented Artificial Ecosystem Optimization (AAEO)
 
-    Notes:
-        + Used linear weight factor reduce from 2 to 0 through time
-        + Applied Levy-flight technique and the global best solution
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Van Thieu, N., Barma, S. D., Van Lam, T., Kisi, O., & Mahesha, A. (2022).
+       Groundwater level modeling using Augmented Artificial Ecosystem Optimization.
+       Journal of Hydrology, 129034. https://doi.org/10.1016/j.jhydrol.2022.129034
 
     Examples
     ~~~~~~~~
@@ -508,19 +535,11 @@ class AugmentedAEO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Van Thieu, N., Barma, S. D., Van Lam, T., Kisi, O., & Mahesha, A. (2022). Groundwater level modeling
-    using Augmented Artificial Ecosystem Optimization. Journal of Hydrology, 129034.
     """
 
+    OPT_INFO = OptInfo(name="Augmented Artificial Ecosystem Optimization", year=2022, difficulty="medium", kind="variant")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -574,7 +593,7 @@ class AugmentedAEO(Optimizer):
             pop_new = self.update_target_for_population(pop_new)
             self.pop[:-1] = self.greedy_selection_population(self.pop[:-1], pop_new, self.problem.minmax)
         ## find current best used in decomposition
-        best = self.get_best_agent(self.pop, self.problem.minmax)
+        best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         ## Decomposition
         ### Eq. 10, 11, 12, 9   idx, pop, g_best, local_best
         pop_child = []

@@ -5,14 +5,10 @@
 CLAUDE.md
 .serena/
 
+# Auto-generated optimizer classification table
+docs/source/_generated/optimizer_table.csv
+docs/_build/
 run.py
-mealpy/swarm_based/ChOA.py
-mealpy/swarm_based/DSO.py
-mealpy/swarm_based/OPA.py
-mealpy/swarm_based/WSO.py
-mealpy/swarm_based/FHO.py
-mealpy/human_based/PO.py
-mealpy/human_based/ILA.py
 examples/utils/history*
 examples/history*
 history*

@@ -7,16 +7,31 @@
 import numpy as np
 from mealpy.optimizer import Optimizer
 from mealpy.utils.agent import Agent
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalPSO(Optimizer):
     """
     The original version of: Particle Swarm Optimization (PSO)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + c1 (float): [1, 3], local coefficient, default = 2.05
-        + c2 (float): [1, 3], global coefficient, default = 2.05
-        + w (float): (0., 1.0), Weight min of bird, default = 0.4
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    c1 : float
+        Local coefficient, in range (0.0, 5.0). Default is 2.05.
+    c2 : float
+        Global coefficient, in range (0.0, 5.0). Default is 2.05.
+    w : float
+        Weight min of bird, in range (0.0, 1.0). Default is 0.4.
+
+    References
+    ~~~~~~~~~~
+    1. Kennedy, J. and Eberhart, R., 1995, November. Particle swarm optimization. In Proceedings of
+       ICNN'95-international conference on neural networks (Vol. 4, pp. 1942-1948). IEEE.
+       https://doi.org/10.1109/ICNN.1995.488968
 
     Examples
     ~~~~~~~~
@@ -36,12 +51,9 @@ class OriginalPSO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Kennedy, J. and Eberhart, R., 1995, November. Particle swarm optimization. In Proceedings of
-    ICNN'95-international conference on neural networks (Vol. 4, pp. 1942-1948). IEEE.
     """
+
+    OPT_INFO = OptInfo(name="Particle Swarm Optimization", year=1995, difficulty="easy", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, c1: float = 2.05, c2: float = 2.05, w: float = 0.4, **kwargs: object) -> None:
         """
@@ -109,10 +121,25 @@ class AIW_PSO(Optimizer):
     """
     The original version of: Adaptive Inertia Weight Particle Swarm Optimization (AIW-PSO)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + c1 (float): [1, 3], local coefficient, default = 2.05
-        + c2 (float): [1, 3], global coefficient, default = 2.05
-        + alpha (float): [0., 1.0], The positive constant, default = 0.4
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    c1 : float
+        Local coefficient, in range (0.0, 5.0). Default is 2.05.
+    c2 : float
+        Global coefficient, in range (0.0, 5.0). Default is 2.05.
+    alpha : float
+        The positive constant, in range [0.0, 1.0]. Default is 0.4.
+
+    References
+    ~~~~~~~~~~
+    1. Qin, Z., Yu, F., Shi, Z., Wang, Y. (2006). Adaptive Inertia Weight Particle Swarm Optimization.
+       In: Rutkowski, L., Tadeusiewicz, R., Zadeh, L.A., Żurada, J.M. (eds) Artificial Intelligence and
+       Soft Computing – ICAISC 2006. ICAISC 2006. Lecture Notes in Computer Science(), vol 4029. S
+       pringer, Berlin, Heidelberg. https://doi.org/10.1007/11785231_48
 
     Examples
     ~~~~~~~~
@@ -132,13 +159,9 @@ class AIW_PSO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Qin, Z., Yu, F., Shi, Z., Wang, Y. (2006). Adaptive Inertia Weight Particle Swarm Optimization. In: Rutkowski, L.,
-    Tadeusiewicz, R., Zadeh, L.A., Żurada, J.M. (eds) Artificial Intelligence and Soft Computing – ICAISC 2006. ICAISC 2006.
-    Lecture Notes in Computer Science(), vol 4029. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11785231_48
     """
+
+    OPT_INFO = OptInfo(name="Adaptive Inertia Weight Particle Swarm Optimization", year=2006, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, c1: float = 2.05, c2: float = 2.05, alpha: float = 0.4, **kwargs: object) -> None:
         """
@@ -188,7 +211,7 @@ class AIW_PSO(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        current_best = self.get_best_agent(self.pop, self.problem.minmax)
+        current_best, _ = self.get_best_agent(self.pop, self.problem.minmax)
         for idx in range(0, self.pop_size):
             denom = np.abs(self.pop[idx].local_solution - current_best.solution)
             denom = np.where(denom==0, 1e-6, denom)
@@ -211,11 +234,26 @@ class LDW_PSO(Optimizer):
     """
     The original version of: Linearly Decreasing inertia Weight Particle Swarm Optimization (LDW-PSO)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + c1 (float): [1, 3], local coefficient, default = 2.05
-        + c2 (float): [1, 3], global coefficient, default = 2.05
-        + w_min (float): [0.1, 0.5], Weight min of bird, default = 0.4
-        + w_max (float): [0.8, 2.0], Weight max of bird, default = 0.9
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    c1 : float
+        Local coefficient, in range (0.0, 5.0). Default is 2.05.
+    c2 : float
+        Global coefficient, in range (0.0, 5.0). Default is 2.05.
+    w_min : float
+        Weight min of bird, in range (0.0, 0.5). Default is 0.4.
+    w_max : float
+        Weight max of bird, in range [0.5, 2.0]. Default is 0.9.
+
+    References
+    ~~~~~~~~~~
+    1. Shi, Yuhui, and Russell Eberhart. "A modified particle swarm optimizer." In 1998 IEEE international
+       conference on evolutionary computation proceedings. IEEE world congress on computational
+       intelligence (Cat. No. 98TH8360), pp. 69-73. IEEE, 1998. https://doi.org/10.1109/ICEC.1998.699146
 
     Examples
     ~~~~~~~~
@@ -235,12 +273,10 @@ class LDW_PSO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Shi, Yuhui, and Russell Eberhart. "A modified particle swarm optimizer." In 1998 IEEE international conference on
-    evolutionary computation proceedings. IEEE world congress on computational intelligence (Cat. No. 98TH8360), pp. 69-73. IEEE, 1998.
     """
+
+    OPT_INFO = OptInfo(name="Linearly Decreasing inertia Weight Particle Swarm Optimization", year=1995,
+                       difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, c1: float = 2.05, c2: float = 2.05,
                  w_min: float = 0.4, w_max: float = 0.9, **kwargs: object) -> None:
@@ -313,6 +349,19 @@ class P_PSO(Optimizer):
     """
     The original version of: Phasor Particle Swarm Optimization (P-PSO)
 
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+
+    References
+    ~~~~~~~~~~
+    1. Ghasemi, M., Akbari, E., Rahimnejad, A., Razavi, S.E., Ghavidel, S. and Li, L., 2019.
+       Phasor particle swarm optimization: a simple and efficient variant of PSO.
+       Soft Computing, 23(19), pp.9701-9718. https://doi.org/10.1007/s00500-018-3536-8
+
     Examples
     ~~~~~~~~
     >>> import numpy as np
@@ -331,12 +380,9 @@ class P_PSO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Ghasemi, M., Akbari, E., Rahimnejad, A., Razavi, S.E., Ghavidel, S. and Li, L., 2019.
-    Phasor particle swarm optimization: a simple and efficient variant of PSO. Soft Computing, 23(19), pp.9701-9718.
     """
+
+    OPT_INFO = OptInfo(name="Phasor Particle Swarm Optimization", year=2019, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -398,9 +444,22 @@ class HPSO_TVAC(P_PSO):
     """
     The original version of: Hierarchical PSO Time-Varying Acceleration (HPSO-TVAC)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + ci (float): [0.3, 1.0], c initial, default = 0.5
-        + cf (float): [0.0, 0.3], c final, default = 0.1
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    ci : float
+        c initial, in range [0.3, 1.0]. Default is 0.5.
+    cf : float
+        c final, in range [0.0, 0.3]. Default is 0.1.
+
+    References
+    ~~~~~~~~~~
+    1. Ghasemi, M., Aghaei, J. and Hadipour, M., 2017. New self-organising hierarchical PSO with
+       jumping time-varying acceleration coefficients. Electronics Letters, 53(20), pp.1360-1362.
+       https://doi.org/10.1049/el.2017.2112
 
     Examples
     ~~~~~~~~
@@ -420,12 +479,9 @@ class HPSO_TVAC(P_PSO):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Ghasemi, M., Aghaei, J. and Hadipour, M., 2017. New self-organising hierarchical PSO with
-    jumping time-varying acceleration coefficients. Electronics Letters, 53(20), pp.1360-1362.
     """
+
+    OPT_INFO = OptInfo(name="Hierarchical PSO Time-Varying Acceleration", year=2017, difficulty="easy", kind="variant")
 
     def __init__(self, epoch=10000, pop_size=100, ci=0.5, cf=0.1, **kwargs):
         """
@@ -481,11 +537,25 @@ class C_PSO(P_PSO):
     """
     The original version of: Chaos Particle Swarm Optimization (C-PSO)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + c1 (float): [1.0, 3.0] local coefficient, default = 2.05
-        + c2 (float): [1.0, 3.0] global coefficient, default = 2.05
-        + w_min (float): [0.1, 0.4], Weight min of bird, default = 0.4
-        + w_max (float): [0.4, 2.0], Weight max of bird, default = 0.9
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    c1 : float
+        Local coefficient, in range (0.0, 5.0). Default is 2.05.
+    c2 : float
+        Global coefficient, in range (0.0, 5.0). Default is 2.05.
+    w_min : float
+        Weight min of bird, in range (0.0, 0.5). Default is 0.4.
+    w_max : float
+        Weight max of bird, in range [0.5, 2.0]. Default is 0.9.
+
+    References
+    ~~~~~~~~~~
+    1. Liu, B., Wang, L., Jin, Y.H., Tang, F. and Huang, D.X., 2005. Improved particle swarm optimization combined
+       with chaos. Chaos, Solitons & Fractals, 25(5), pp.1261-1271. https://doi.org/10.1016/j.chaos.2004.11.095
 
     Examples
     ~~~~~~~~
@@ -505,12 +575,9 @@ class C_PSO(P_PSO):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Liu, B., Wang, L., Jin, Y.H., Tang, F. and Huang, D.X., 2005. Improved particle swarm optimization
-    combined with chaos. Chaos, Solitons & Fractals, 25(5), pp.1261-1271.
     """
+
+    OPT_INFO = OptInfo(name="Chaos Particle Swarm Optimization", year=2005, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, c1: float = 2.05, c2: float = 2.05,
                  w_min: float = 0.4, w_max: float = 0.9, **kwargs: object) -> None:
@@ -601,11 +668,26 @@ class CL_PSO(Optimizer):
     """
     The original version of: Comprehensive Learning Particle Swarm Optimization (CL-PSO)
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + c_local (float): [1.0, 3.0], local coefficient, default = 1.2
-        + w_min (float): [0.1, 0.5], Weight min of bird, default = 0.4
-        + w_max (float): [0.7, 2.0], Weight max of bird, default = 0.9
-        + max_flag (int): [5, 20], Number of times, default = 7
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    c_local : float
+        Local coefficient, in range (0.0, 5.0). Default is 1.2.
+    w_min : float
+        Weight min of bird, in range (0.0, 0.5). Default is 0.4.
+    w_max : float
+        Weight max of bird, in range [0.5, 2.0]. Default is 0.9.
+    max_flag : int
+        Number of times, in range [2, 100]. Default is 7.
+
+    References
+    ~~~~~~~~~~
+    1. Liang, J.J., Qin, A.K., Suganthan, P.N. and Baskar, S., 2006.
+       Comprehensive learning particle swarm optimizer for global optimization of multimodal functions.
+       IEEE transactions on evolutionary computation, 10(3), pp.281-295. https://doi.org/10.1109/TEVC.2005.857610
 
     Examples
     ~~~~~~~~
@@ -625,12 +707,9 @@ class CL_PSO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Liang, J.J., Qin, A.K., Suganthan, P.N. and Baskar, S., 2006. Comprehensive learning particle swarm optimizer
-    for global optimization of multimodal functions. IEEE transactions on evolutionary computation, 10(3), pp.281-295.
     """
+
+    OPT_INFO = OptInfo(name="Comprehensive Learning Particle Swarm Optimization", year=2006, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, c_local: float = 1.2,
                  w_min: float = 0.4, w_max: float = 0.9, max_flag: int = 7, **kwargs: object) -> None:
@@ -727,3 +806,152 @@ class CL_PSO(Optimizer):
                     if self.flags[idx] >= self.max_flag:
                         self.flags[idx] = 0
             self.pop = pop_child
+
+
+class QDPSO(Optimizer):
+    """
+    The original version of: Quantum Delta-Potential-Well-Based Particle Swarm Optimization (QDPSO)
+
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 1000.
+    pop_size : int
+        Number of particles in the swarm, in range [2, 10000]. Default is 20.
+    g : float
+        Control parameter used to determine the characteristic length of the Delta potential well.
+        It must satisfy `g > ln(sqrt(2))` according to Eq. (38). The experiments in the
+        original paper use `g = 0.96`. Default is 0.96.
+
+    Note
+    ----
+    QDPSO does not use a velocity vector. Each particle is represented
+    only by its current position and personal-best position.
+
+    The local attractor `p` is calculated independently for every
+    dimension from the personal best and global best according to Eq. (3).
+
+    The paper does not specify a boundary-handling mechanism after a
+    particle is sampled from the Delta potential well. Mealpy's standard
+    solution correction is therefore applied before fitness evaluation.
+
+    The defaults `epoch=1000` and `pop_size=20` correspond to one of the
+    experimental configurations in the paper; the paper also evaluates
+    population sizes 40 and 80 and uses larger iteration budgets for
+    higher-dimensional problems.
+
+    References
+    ----------
+    1. Sun, J., Feng, B., & Xu, W. (2004).
+       Particle swarm optimization with particles having quantum behavior.
+       Proceedings of the 2004 Congress on Evolutionary Computation, pp. 325-331.
+       10.1109/CEC.2004.1330875
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from mealpy import FloatVar, PSO
+    >>>
+    >>> def objective_function(solution):
+    >>>     return np.sum(solution**2)
+    >>>
+    >>> problem_dict = {
+    >>>     "bounds": FloatVar(lb=(-100.,) * 30, ub=(100.,) * 30, name="delta"),
+    >>>     "minmax": "min",
+    >>>     "obj_func": objective_function,
+    >>> }
+    >>> model = PSO.QDPSO(epoch=1000, pop_size=20, g=0.96)
+    >>> g_best = model.solve(problem_dict)
+    >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
+    """
+
+    OPT_INFO = OptInfo(name="Quantum Delta-Potential-Well-Based Particle Swarm Optimization",
+                       year=2004, difficulty="easy", kind="variant")
+
+    def __init__(self, epoch: int = 1000, pop_size: int = 20, g: float = 0.96, **kwargs: object) -> None:
+        """
+        Args:
+            epoch (int): Maximum number of iterations, default = 1000.
+            pop_size (int): Number of particles in the swarm, default = 20.
+            g (float): Delta-potential-well control parameter, default = 0.96.
+        """
+        super().__init__(**kwargs)
+        self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
+        self.pop_size = self.validator.check_int("pop_size", pop_size, [2, 10000])
+        self.g = self.validator.check_float("g", g, (np.log(np.sqrt(2.0)), 100.0))
+        self.set_parameters(["epoch", "pop_size", "g"])
+        self.sort_flag = False
+
+    def generate_empty_agent(self, solution: np.ndarray = None) -> Agent:
+        """
+        Generate an empty QDPSO particle.
+
+        Each particle stores only its current position and personal best.
+        """
+        if solution is None:
+            solution = self.problem.generate_solution(encoded=True)
+        return Agent(solution=solution, local_solution=solution.copy(), local_target=None)
+
+    def before_main_loop(self):
+        """
+        Initialize each particle's personal-best position.
+        """
+        for agent in self.pop:
+            agent.local_solution = agent.solution.copy()
+            agent.local_target = agent.target.copy()
+
+    def evolve(self, epoch):
+        """
+        The main operations of the Quantum Delta-Potential-Well-Based PSO.
+
+        Args:
+            epoch (int): The current iteration.
+        """
+        # Update personal bests using the current particle positions.
+        for idx in range(self.pop_size):
+            if self.compare_target(self.pop[idx].target, self.pop[idx].local_target, self.problem.minmax):
+                self.pop[idx].local_solution = (self.pop[idx].solution.copy())
+                self.pop[idx].local_target = (self.pop[idx].target.copy())
+
+        # The global best is the best personal-best position.
+        best_idx = 0
+        for idx in range(1, self.pop_size):
+            if self.compare_target(self.pop[idx].local_target, self.pop[best_idx].local_target, self.problem.minmax):
+                best_idx = idx
+        global_best = self.pop[best_idx].local_solution.copy()
+
+        pop_new = []
+        for idx in range(self.pop_size):
+            current = self.pop[idx].solution
+            personal_best = self.pop[idx].local_solution
+
+            # Random coefficients in Eq. (3), generated independently for each dimension.
+            phi1 = self.generator.random(self.problem.n_dims)
+            phi2 = self.generator.random(self.problem.n_dims)
+
+            # Eq. (3): local attractor.
+            attractor = (phi1 * personal_best + phi2 * global_best) / (phi1 + phi2)
+            # Eq. (37): characteristic length of the Delta potential well.
+            length = (np.abs(current - attractor) / self.g)
+            # Eq. (25)
+            u = self.generator.random(self.problem.n_dims)
+            # Avoid log(1 / 0) caused only by finite-precision RNG.
+            u = np.maximum(u, np.finfo(float).tiny)
+            displacement = (length * np.log(1.0 / u))
+
+            # The paper selects the positive or negative side with equal probability.
+            condition = (self.generator.random(self.problem.n_dims) > 0.5)
+            pos_new = np.where(condition, attractor - displacement, attractor + displacement)
+            pos_new = self.correct_solution(pos_new)
+            agent = self.generate_empty_agent(pos_new)
+
+            # Preserve the personal-best state of the parent particle.
+            agent.local_solution = (self.pop[idx].local_solution.copy())
+            agent.local_target = (self.pop[idx].local_target.copy())
+            pop_new.append(agent)
+
+            if self.mode not in self.AVAILABLE_MODES:
+                agent.target = self.get_target(pos_new)
+        if self.mode in self.AVAILABLE_MODES:
+            pop_new = self.update_target_for_population(pop_new)
+        self.pop = pop_new

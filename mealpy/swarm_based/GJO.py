@@ -6,15 +6,29 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalGJO(Optimizer):
     """
     The original version of: Golden jackal optimization (GJO)
 
-    Links:
-        1. https://www.sciencedirect.com/science/article/abs/pii/S095741742200358X
-        2. https://www.mathworks.com/matlabcentral/fileexchange/108889-golden-jackal-optimization-algorithm
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://www.sciencedirect.com/science/article/abs/pii/S095741742200358X
+    2. https://www.mathworks.com/matlabcentral/fileexchange/108889-golden-jackal-optimization-algorithm
+
+    References
+    ~~~~~~~~~~
+    1. Chopra, N., & Ansari, M. M. (2022). Golden jackal optimization: A novel nature-inspired
+       optimizer for engineering applications. Expert Systems with Applications, 198, 116924.
 
     Examples
     ~~~~~~~~
@@ -34,18 +48,11 @@ class OriginalGJO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Chopra, N., & Ansari, M. M. (2022). Golden jackal optimization: A novel nature-inspired
-    optimizer for engineering applications. Expert Systems with Applications, 198, 116924.
     """
+
+    OPT_INFO = OptInfo(name="Golden jackal optimization", year=2022, difficulty="easy", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])

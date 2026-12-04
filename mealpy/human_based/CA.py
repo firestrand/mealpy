@@ -6,17 +6,27 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalCA(Optimizer):
     """
     The original version of: Culture Algorithm (CA)
 
-    Links:
-        1. https://github.com/clever-algorithms/CleverAlgorithms
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    accepted_rate : float
+        Probability of accepted rate, in range (0.0, 1.0). Default is 0.15.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + accepted_rate (float): [0.1, 0.5], probability of accepted rate, default: 0.15
+    References
+    ~~~~~~~~~~
+    1. Reynolds, R. G. (1994, February). An introduction to cultural algorithms.
+       In Proceedings of the third annual conference on evolutionary programming (Vol. 24, No. 26, pp. 131-139).
+       https://doi.org/10.1142/9789814534116
 
     Examples
     ~~~~~~~~
@@ -36,12 +46,9 @@ class OriginalCA(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Chen, B., Zhao, L. and Lu, J.H., 2009, April. Wind power forecast using RBF network and culture algorithm.
-    In 2009 International Conference on Sustainable Power Generation and Supply (pp. 1-6). IEEE.
     """
+
+    OPT_INFO = OptInfo(name="Culture Algorithm", year=1994, difficulty="easy", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, accepted_rate: float = 0.15, **kwargs: object) -> None:
         """
@@ -94,7 +101,7 @@ class OriginalCA(Optimizer):
             id1, id2 = self.generator.choice(list(range(0, size_new)), 2, replace=False)
             agent = self.get_better_agent(pop_full[id1], pop_full[id2], self.problem.minmax)
             pop_new.append(agent)
-        self.pop = self.get_sorted_population(pop_new, self.problem.minmax)
+        self.pop, _ = self.get_sorted_population(pop_new, self.problem.minmax)
         # Get accepted faithful
         accepted = self.pop[:self.dyn_accepted_num]
         # Update belief_space

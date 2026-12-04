@@ -7,15 +7,30 @@
 from typing import Tuple, List
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalIMODE(Optimizer):
     """
     The original version of: Improved Multi-operator Differential Evolution Algorithm (IMODE)
 
-    Links:
-        1. https://doi.org/10.1109/CEC48606.2020.9185577
-        2. This version is conversion from the original MATLAB code available at CEC competition github.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    memory_size : int
+        Memory size for F and CR, in range [2, 100]. Default is 5.
+    archive_size : int
+        Size of the solution archive for diversity, in range [5, 100]. Default is 20.
+
+    References
+    ~~~~~~~~~~
+    1. Sallam, K. M., Elsayed, S. M., Chakrabortty, R. K., & Ryan, M. J. (2020, July).
+       Improved multi-operator differential evolution algorithm for solving unconstrained problems.
+       In 2020 IEEE congress on evolutionary computation (CEC) (pp. 1-8). IEEE.
+       https://doi.org/10.1109/CEC48606.2020.9185577
 
     Examples
     ~~~~~~~~
@@ -35,13 +50,9 @@ class OriginalIMODE(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Sallam, K. M., Elsayed, S. M., Chakrabortty, R. K., & Ryan, M. J. (2020, July). Improved multi-operator
-    differential evolution algorithm for solving unconstrained problems. In 2020 IEEE congress on
-    evolutionary computation (CEC) (pp. 1-8). IEEE.
     """
+
+    OPT_INFO = OptInfo(name="Improved Multi-operator Differential Evolution Algorithm", year=2020, difficulty="nightmare", kind="sota")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, memory_size: int = 5,
                  archive_size: int = 20, **kwargs: object) -> None:
@@ -251,7 +262,7 @@ class OriginalIMODE(Optimizer):
         f_values, cr_values = self._generate_parameters()
 
         # Sort population by fitness
-        self.pop = self.get_sorted_population(self.pop, self.problem.minmax)
+        self.pop, _ = self.get_sorted_population(self.pop, self.problem.minmax)
         cr_values = np.sort(cr_values)
 
         # Mutation

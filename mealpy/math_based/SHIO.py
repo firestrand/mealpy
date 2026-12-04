@@ -6,6 +6,7 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalSHIO(Optimizer):
@@ -13,13 +14,19 @@ class OriginalSHIO(Optimizer):
     The original version of: Success History Intelligent Optimizer (SHIO)
 
     Links:
-        1. https://link.springer.com/article/10.1007/s11227-021-04093-9
+        1. https://doi.org/10.1007/s11227-021-04093-9
         2. https://www.mathworks.com/matlabcentral/fileexchange/122157-success-history-intelligent-optimizer-shio
 
-    Notes:
-        1. The algorithm is designed with simplicity and ease of implementation in mind, utilizing basic operators.
-        2. This algorithm has several limitations and weak when dealing with several problems
-        3. The algorithm's convergence is slow. The Matlab code has many errors and unnecessary things.
+    Note
+    ----
+    1. The algorithm is designed with simplicity and ease of implementation in mind, utilizing basic operators.
+    2. This algorithm has several limitations and weak when dealing with several problems
+    3. The algorithm's convergence is slow. The Matlab code has many errors and unnecessary things.
+
+    References
+    ~~~~~~~~~~
+    1. Fakhouri, H. N., Hamad, F., & Alawamrah, A. (2022). Success history intelligent optimizer.
+       The Journal of Supercomputing, 1-42.
 
     Examples
     ~~~~~~~~
@@ -39,18 +46,11 @@ class OriginalSHIO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Fakhouri, H. N., Hamad, F., & Alawamrah, A. (2022). Success history intelligent optimizer. The Journal of Supercomputing, 1-42.
     """
 
+    OPT_INFO = OptInfo(name="Success History Intelligent Optimizer", year=2022, difficulty="easy", kind="original")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])

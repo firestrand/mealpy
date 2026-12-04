@@ -7,18 +7,31 @@
 import numpy as np
 from mealpy.optimizer import Optimizer
 from mealpy.utils.agent import Agent
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalEP(Optimizer):
     """
     The original version of: Evolutionary Programming (EP)
 
-    Links:
-        1. https://www.cleveralgorithms.com/nature-inspired/evolution/evolutionary_programming.html
-        2. https://github.com/clever-algorithms/CleverAlgorithms
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size (miu in the paper), in range [5, 10000]. Default is 100.
+    bout_size : float
+        Percentage of child agents implement tournament selection, in range (0.0, 1.0). Default is 0.05.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + bout_size (float): [0.05, 0.2], percentage of child agents implement tournament selection
+    Links
+    -----
+    1. https://cleveralgorithms.com/nature-inspired/evolution/evolutionary_programming.html
+    2. https://github.com/clever-algorithms/CleverAlgorithms
+
+    References
+    ~~~~~~~~~~
+    1. Yao, X., Liu, Y. and Lin, G., 1999. Evolutionary programming made faster.
+       IEEE Transactions on Evolutionary computation, 3(2), pp.82-102.
 
     Examples
     ~~~~~~~~
@@ -38,12 +51,9 @@ class OriginalEP(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Yao, X., Liu, Y. and Lin, G., 1999. Evolutionary programming made faster.
-    IEEE Transactions on Evolutionary computation, 3(2), pp.82-102.
     """
+
+    OPT_INFO = OptInfo(name="Evolutionary Programming", year=1999, difficulty="easy", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, bout_size: float = 0.05, **kwargs: object) -> None:
         """
@@ -89,7 +99,7 @@ class OriginalEP(Optimizer):
                 child[-1].target = self.get_target(pos_new)
         child = self.update_target_for_population(child)
         # Update the global best
-        children = self.get_sorted_population(child, self.problem.minmax)
+        children, _ = self.get_sorted_population(child, self.problem.minmax)
         pop = children + self.pop
         for i in range(0, len(pop)):
             ## Tournament winner (Tried with bout_size times)
@@ -105,13 +115,20 @@ class OriginalEP(Optimizer):
 
 class LevyEP(OriginalEP):
     """
-    The developed Levy-flight version: Evolutionary Programming (LevyEP)
+    Our developed Levy-flight version: Evolutionary Programming (LevyEP)
 
-    Notes:
-        + Levy-flight is applied to EP, flow and some equations is changed.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size (miu in the paper), in range [5, 10000]. Default is 100.
+    bout_size : float
+        Percentage of child agents implement tournament selection, in range (0.0, 1.0). Default is 0.05.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + bout_size (float): [0.05, 0.2], percentage of child agents implement tournament selection
+    Note
+    ----
+    Levy-flight is applied to EP, flow and some equations is changed.
 
     Examples
     ~~~~~~~~
@@ -132,6 +149,8 @@ class LevyEP(OriginalEP):
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
     """
+
+    OPT_INFO = OptInfo(difficulty="medium", kind="developed")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, bout_size: float = 0.05, **kwargs: object) -> None:
         """
@@ -162,7 +181,7 @@ class LevyEP(OriginalEP):
                 child[-1].target = self.get_target(pos_new)
         child = self.update_target_for_population(child)
         # Update the global best
-        children = self.get_sorted_population(child, self.problem.minmax)
+        children, _ = self.get_sorted_population(child, self.problem.minmax)
         pop = children + self.pop
         for i in range(0, len(pop)):
             ## Tournament winner (Tried with bout_size times)

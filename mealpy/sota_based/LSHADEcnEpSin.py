@@ -7,14 +7,40 @@
 from scipy.stats import cauchy, norm
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalLSHADEcnEpSin(Optimizer):
     """
     The original version of: Ensemble sinusoidal differential covariance matrix adaptation with Euclidean neighborhood (LSHADEcnEpSin)
 
-    Links:
-        1. https://doi.org/10.1109/CEC.2017.7969336
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    miu_f : float
+        Initial value for F, in range (0.1, 1.0). Default is 0.5.
+    miu_cr : float
+        Initial value for CR, in range (0.1, 1.0). Default is 0.5.
+    freq : float
+        Initial frequency for sinusoidal adaptation, in range (0.1, 2.0). Default is 0.5.
+    memory_size : int
+        Memory size for F and CR, in range [1, 100]. Default is 5.
+    ps : float
+        Proportion for neighborhood, in range (0.1, 1.0). Default is 0.5.
+    pc : float
+        Probability for covariance matrix crossover, in range (0.1, 1.0). Default is 0.4.
+    pop_size_min : int
+        Minimum population size, in range [4, 1000]. Default is 10.
+
+    References
+    ~~~~~~~~~~
+    1. Awad, N. H., Ali, M. Z., & Suganthan, P. N. (2017, June).
+       Ensemble sinusoidal differential covariance matrix adaptation with Euclidean neighborhood for solving CEC2017 benchmark problems.
+       In 2017 IEEE congress on evolutionary computation (CEC) (pp. 372-379). IEEE.
+       https://doi.org/10.1109/CEC.2017.7969336
 
     Examples
     ~~~~~~~~
@@ -35,13 +61,10 @@ class OriginalLSHADEcnEpSin(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Awad, N. H., Ali, M. Z., & Suganthan, P. N. (2017, June). Ensemble sinusoidal differential
-    covariance matrix adaptation with Euclidean neighborhood for solving CEC2017 benchmark problems.
-    In 2017 IEEE congress on evolutionary computation (CEC) (pp. 372-379). IEEE.
     """
+
+    OPT_INFO = OptInfo(name="Ensemble sinusoidal differential covariance matrix adaptation with Euclidean neighborhood",
+                       year=2017, difficulty="nightmare", kind="sota")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, miu_f: float = 0.5, miu_cr: float = 0.5,
                  freq: float = 0.5, memory_size: int = 5, ps: float = 0.5, pc: float = 0.4,
@@ -141,7 +164,7 @@ class OriginalLSHADEcnEpSin(Optimizer):
     def current_to_pbest_mutation(self, idx, F, p=0.1):
         """Current-to-pbest/1 mutation strategy"""
         # Select pbest from top p*NP individuals
-        pop_sorted = self.get_sorted_population(self.pop, self.problem.minmax)
+        pop_sorted, _ = self.get_sorted_population(self.pop, self.problem.minmax)
         p_size = max(1, int(p * self.NP))
         pbest_idx = self.generator.choice(range(p_size))
 
@@ -237,7 +260,7 @@ class OriginalLSHADEcnEpSin(Optimizer):
         new_NP = max(self.NP_min, new_NP)
         if new_NP < self.NP:
             # Sort population by fitness and keep the best individuals
-            _, indices = self.get_sorted_population(self.pop, self.problem.minmax, return_index=True)
+            _, indices = self.get_sorted_population(self.pop, self.problem.minmax)
             tt = indices[:new_NP]
             self.generator.shuffle(tt)
             self.pop = [self.pop[idx] for idx in tt]

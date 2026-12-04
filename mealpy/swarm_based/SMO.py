@@ -6,28 +6,43 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo, ScientificConcern
 
 
 class DevSMO(Optimizer):
     """
-    The developed version of: Spider Monkey Optimization (SMO)
+    Our developed version of: Spider Monkey Optimization (SMO)
 
-    Notes:
-        + The original paper is truly difficult to read and unclear. The operators are somewhat more understandable,
-        but the pseudo-code they provide is inaccurate. In addition, the design of the two parameters —
-        `local_leader_limit` and `global_leader_limit` — is essentially meaningless. After each iteration,
-        the population can be split and separated continuously, making it very unlikely for the if conditions
-        involving these two values to ever be triggered. As a result, the operators in the two phases
-        local_leader_decision and global_leader_decision will rarely be applied.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    max_groups : int
+        Maximum number of groups for spider monkeys, in range [2, 100]. Default is 5.
+    perturbation_rate : float
+        Perturbation rate for spider monkeys, in range [0.0, 1.0]. Default is 0.7.
 
-        + In summary, this algorithm has many issues, and the original MATLAB source code is also unavailable.
-        I cannot guarantee its correctness, so I will refer to it as DevSMO.
+    Danger
+    ------
+    1. The original paper is truly difficult to read and unclear. The operators are somewhat more
+       understandable, but the pseudocode they provide is inaccurate. In addition, the design
+       of the two parameters - `local_leader_limit` and `global_leader_limit`, is essentially meaningless.
+       After each iteration, the population can be split and separated continuously, making it very
+       unlikely for the if conditions involving these two values to ever be triggered.
+       As a result, the operators in the two phases local_leader_decision and global_leader_decision will rarely be applied.
+    2. In summary, this algorithm has many issues, and the original MATLAB source code is also unavailable.
+       I cannot guarantee its correctness, so I will refer to it as DevSMO.
 
-    Links:
-        1. https://doi.org/10.1007/s12293-013-0128-0
+    References
+    ----------
+    [1] Bansal, J. C., Sharma, H., Jadon, S. S., & Clerc, M. (2014).
+       Spider monkey optimization algorithm for numerical optimization. Memetic computing, 6(1), 31-47.
+       https://doi.org/10.1007/s12293-013-0128-0
 
     Examples
-    ~~~~~~~~
+    --------
     >>> import numpy as np
     >>> from mealpy import FloatVar, SMO
     >>>
@@ -44,12 +59,14 @@ class DevSMO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Bansal, J. C., Sharma, H., Jadon, S. S., & Clerc, M. (2014).
-    Spider monkey optimization algorithm for numerical optimization. Memetic computing, 6(1), 31-47.
     """
+
+    OPT_INFO = OptInfo(name="Spider Monkey Optimization", year=2014, difficulty="nightmare", kind="original",
+                       scientific_status="questionable",
+                       concerns=(
+                           ScientificConcern.LACK_OF_NOVELTY, ScientificConcern.AMBIGUOUS_METHODOLOGY,
+                           ScientificConcern.POOR_REPRODUCIBILITY, ScientificConcern.FABRICATED_RESULTS,
+                       ))
 
     def __init__(self, epoch=10000, pop_size=100, max_groups: int = 5, perturbation_rate: float = 0.7, **kwargs):
         """
@@ -99,7 +116,7 @@ class DevSMO(Optimizer):
         # Split groups
         self.groups = self.split_fill_by_group(self.pop, self.num_groups)
         # Get local leaders
-        self.local_leaders = [self.get_sorted_population(group, self.problem.minmax, return_index=False)[0] for group in self.groups]
+        self.local_leaders = [self.get_sorted_population(group, self.problem.minmax)[0][0] for group in self.groups]
 
     def local_leader_phase(self):
         """Local Leader Phase - all monkeys update based on local leader"""
@@ -154,7 +171,7 @@ class DevSMO(Optimizer):
 
     def local_leader_decision_phase(self):
         """Local Leader Decision Phase - handle stagnated local leaders"""
-        local_leaders_new = [self.get_sorted_population(group, self.problem.minmax, return_index=False)[0] for group in self.groups]
+        local_leaders_new = [self.get_sorted_population(group, self.problem.minmax)[0][0] for group in self.groups]
         for group_idx, group in enumerate(self.groups):
             # Update local limit count
             if self.compare_target(self.local_leaders[group_idx].target, local_leaders_new[group_idx].target, self.problem.minmax):
@@ -194,12 +211,12 @@ class DevSMO(Optimizer):
                 self.pop = self.merge_groups(self.groups)
             # Update local leaders after fission/fusion
             self.local_limit_counts = [0] * self.num_groups
-            self.local_leaders = [self.get_sorted_population(group, self.problem.minmax, return_index=False)[0] for group in self.groups]
+            self.local_leaders = [self.get_sorted_population(group, self.problem.minmax)[0][0] for group in self.groups]
 
     def update_leaders(self):
         self.pop = self.merge_groups(self.groups)
         # Update global leader
-        g_best_current = self.get_sorted_population(self.pop, self.problem.minmax, return_index=False)[0]
+        g_best_current = self.get_sorted_population(self.pop, self.problem.minmax)[0][0]
         if self.compare_target(g_best_current.target, self.g_best.target, self.problem.minmax):
             self.g_best = g_best_current
             # Update global limit count
@@ -214,8 +231,6 @@ class DevSMO(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-
-
         self.local_leader_phase()
         self.global_leader_phase()
         self.update_leaders()

@@ -6,21 +6,33 @@
 
 import numpy as np
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class DevVCS(Optimizer):
     """
     The developed version: Virus Colony Search (VCS)
 
-    Links:
-        1. https://doi.org/10.1016/j.advengsoft.2015.11.004
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    lamda : float
+        Percentage of the number of the best will keep, in range (0.0, 1.0). Default is 0.5.
+    sigma : float
+        Weight factor, in range (0.0, 5.0). Default is 1.5.
 
-    Notes:
-        + In Immune response process, updates the whole position instead of updating each variable in position
+    Note
+    ----
+    In Immune response process, updates the whole position instead of updating each variable in position
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + lamda (float): (0, 1.0) -> better [0.2, 0.5], Percentage of the number of the best will keep, default = 0.5
-        + sigma (float): (0, 5.0) -> better [0.1, 2.0], Weight factor
+    References
+    ~~~~~~~~~~
+    1. Li, M.D., Zhao, H., Weng, X.W. and Han, T., 2016. A novel nature-inspired algorithm
+       for optimization: Virus colony search. Advances in Engineering Software, 92, pp.65-88.
+       https://doi.org/10.1016/j.advengsoft.2015.11.004
 
     Examples
     ~~~~~~~~
@@ -41,6 +53,8 @@ class DevVCS(Optimizer):
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
     """
+
+    OPT_INFO = OptInfo(name="Virus Colony Search (Dev)", difficulty="medium", kind="developed")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, lamda: float = 0.5, sigma: float = 1.5, **kwargs: object) -> None:
         """
@@ -70,7 +84,7 @@ class DevVCS(Optimizer):
             list: Mean position
         """
         ## Calculate the weighted mean of the λ best individuals by
-        pop = self.get_sorted_population(pop, self.problem.minmax)
+        pop, _ = self.get_sorted_population(pop, self.problem.minmax)
         pos_list = [agent.solution for agent in pop[:self.n_best]]
         factor_down = self.n_best * np.log1p(self.n_best + 1) - np.log1p(np.prod(range(1, self.n_best + 1)))
         weight = np.log1p(self.n_best + 1) / factor_down
@@ -117,7 +131,7 @@ class DevVCS(Optimizer):
             pop = self.update_target_for_population(pop)
             self.pop = self.greedy_selection_population(self.pop, pop, self.problem.minmax)
         ## Calculate the weighted mean of the λ best individuals by
-        self.pop = self.get_sorted_population(self.pop, self.problem.minmax)
+        self.pop, _ = self.get_sorted_population(self.pop, self.problem.minmax)
         ## Immune response
         pop = []
         for idx in range(0, self.pop_size):
@@ -141,12 +155,22 @@ class OriginalVCS(DevVCS):
     """
     The original version of: Virus Colony Search (VCS)
 
-    Links:
-        1. https://doi.org/10.1016/j.advengsoft.2015.11.004
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, in range [1, 100000]. Default is 10000.
+    pop_size : int
+        Number of population size, in range [5, 10000]. Default is 100.
+    lamda : float
+        Percentage of the number of the best will keep, in range (0.0, 1.0). Default is 0.5.
+    sigma : float
+        Weight factor, in range (0.0, 5.0). Default is 1.5.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + lamda (float): (0, 1.0) -> better [0.2, 0.5], Percentage of the number of the best will keep, default = 0.5
-        + sigma (float): (0, 5.0) -> better [0.1, 2.0], Weight factor
+    References
+    ~~~~~~~~~~
+    1. Li, M.D., Zhao, H., Weng, X.W. and Han, T., 2016. A novel nature-inspired algorithm
+       for optimization: Virus colony search. Advances in Engineering Software, 92, pp.65-88.
+       https://doi.org/10.1016/j.advengsoft.2015.11.004
 
     Examples
     ~~~~~~~~
@@ -166,12 +190,9 @@ class OriginalVCS(DevVCS):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Li, M.D., Zhao, H., Weng, X.W. and Han, T., 2016. A novel nature-inspired algorithm
-    for optimization: Virus colony search. Advances in Engineering Software, 92, pp.65-88.
     """
+
+    OPT_INFO = OptInfo(name="Virus Colony Search", year=2016, difficulty="medium", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, lamda: float = 0.5, sigma: float = 1.5, **kwargs: object) -> None:
         """

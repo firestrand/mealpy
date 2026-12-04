@@ -8,15 +8,28 @@ import numpy as np
 from mealpy.utils.chaotic import ChaoticMap as CM
 from mealpy.utils.fuzzy import FuzzySystem as FS
 from mealpy.optimizer import Optimizer
+from mealpy.utils.opt_info import OptInfo
 
 
 class OriginalGWO(Optimizer):
     """
     The original version of: Grey Wolf Optimizer (GWO)
 
-    Links:
-        1. https://doi.org/10.1016/j.advengsoft.2013.12.007
-        2. https://www.mathworks.com/matlabcentral/fileexchange/44974-grey-wolf-optimizer-gwo?s_tid=FX_rc3_behav
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Links
+    -----
+    1. https://doi.org/10.1016/j.advengsoft.2013.12.007
+    2. https://www.mathworks.com/matlabcentral/fileexchange/44974-grey-wolf-optimizer-gwo?s_tid=FX_rc3_behav
+
+    References
+    ~~~~~~~~~~
+    1. Mirjalili, S., Mirjalili, S.M. and Lewis, A., 2014. Grey wolf optimizer. Advances in engineering software, 69, pp.46-61.
 
     Examples
     ~~~~~~~~
@@ -36,11 +49,9 @@ class OriginalGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Mirjalili, S., Mirjalili, S.M. and Lewis, A., 2014. Grey wolf optimizer. Advances in engineering software, 69, pp.46-61.
     """
+
+    OPT_INFO = OptInfo(name="Grey Wolf Optimizer", year=2014, difficulty="easy", kind="original")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -48,6 +59,96 @@ class OriginalGWO(Optimizer):
             epoch (int): maximum number of iterations, default = 10000
             pop_size (int): number of population size, default = 100
         """
+        super().__init__(**kwargs)
+        self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
+        self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
+        self.set_parameters(["epoch", "pop_size"])
+        self.sort_flag = False
+        self.leaders = None
+
+    def before_main_loop(self):
+        _, self.leaders, _ = self.get_special_agents(self.pop, n_best=3, minmax=self.problem.minmax)
+
+    def evolve(self, epoch):
+        """
+        The main operations (equations) of algorithm. Inherit from Optimizer class
+
+        Args:
+            epoch (int): The current iteration
+        """
+        # linearly decreased from 2 to 0
+        a = 2 - 2. * (epoch - 1) / self.epoch
+        pop_new = []
+        for idx in range(0, self.pop_size):
+            A1 = a * (2 * self.generator.random(self.problem.n_dims) - 1)
+            A2 = a * (2 * self.generator.random(self.problem.n_dims) - 1)
+            A3 = a * (2 * self.generator.random(self.problem.n_dims) - 1)
+            C1 = 2 * self.generator.random(self.problem.n_dims)
+            C2 = 2 * self.generator.random(self.problem.n_dims)
+            C3 = 2 * self.generator.random(self.problem.n_dims)
+            X1 = self.leaders[0].solution - A1 * np.abs(C1 * self.leaders[0].solution - self.pop[idx].solution)
+            X2 = self.leaders[1].solution - A2 * np.abs(C2 * self.leaders[1].solution - self.pop[idx].solution)
+            X3 = self.leaders[2].solution - A3 * np.abs(C3 * self.leaders[2].solution - self.pop[idx].solution)
+            pos_new = (X1 + X2 + X3) / 3.0
+            pos_new = self.correct_solution(pos_new)
+            agent = self.generate_empty_agent(pos_new)
+            pop_new.append(agent)
+            if self.mode not in self.AVAILABLE_MODES:
+                pop_new[-1].target = self.get_target(pos_new)
+        if self.mode in self.AVAILABLE_MODES:
+            pop_new = self.update_target_for_population(pop_new)
+        # Update unconditional
+        self.pop = pop_new
+        # Keep leaders across iterations
+        _, self.leaders, _ = self.get_special_agents(self.leaders + self.pop, n_best=3, minmax=self.problem.minmax)
+
+
+class DevGWO(Optimizer):
+    """
+    The developed version of: Grey Wolf Optimizer (GWO)
+
+    This variant modifies the original Grey Wolf Optimizer (GWO) by introducing
+    two additional selection mechanisms:
+
+    1. The Alpha, Beta, and Delta wolves are selected from the best three solutions of the current
+       population at each iteration, rather than being maintained as persistent historical leaders.
+
+    2. A greedy selection strategy is applied between each current wolf and its newly generated candidate,
+       so that the better solution is retained for the next iteration.
+
+    These modifications introduce additional selection pressure and make the search dynamics different
+    from those of the original GWO proposed by Mirjalili et al. (2014).
+
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    Examples
+    ~~~~~~~~
+    >>> import numpy as np
+    >>> from mealpy import FloatVar, GWO
+    >>>
+    >>> def objective_function(solution):
+    >>>     return np.sum(solution**2)
+    >>>
+    >>> problem_dict = {
+    >>>     "bounds": FloatVar(lb=(-10.,) * 30, ub=(10.,) * 30, name="delta"),
+    >>>     "minmax": "min",
+    >>>     "obj_func": objective_function
+    >>> }
+    >>>
+    >>> model = GWO.DevGWO(epoch=1000, pop_size=50)
+    >>> g_best = model.solve(problem_dict)
+    >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
+    >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
+    """
+
+    OPT_INFO = OptInfo(name="Grey Wolf Optimizer (Dev)", year=2026, difficulty="easy", kind="developed")
+
+    def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -91,6 +192,18 @@ class RW_GWO(Optimizer):
     """
     The original version of: Random Walk Grey Wolf Optimizer (RW-GWO)
 
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Gupta, S. and Deep, K., 2019. A novel random walk grey wolf optimizer.
+       Swarm and evolutionary computation, 44, pp.101-112. https://doi.org/10.1016/j.swevo.2018.01.001
+
     Examples
     ~~~~~~~~
     >>> import numpy as np
@@ -109,11 +222,9 @@ class RW_GWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Gupta, S. and Deep, K., 2019. A novel random walk grey wolf optimizer. Swarm and evolutionary computation, 44, pp.101-112.
     """
+
+    OPT_INFO = OptInfo(name="Random Walk Grey Wolf Optimizer", year=2019, difficulty="easy", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -184,8 +295,18 @@ class GWO_WOA(OriginalGWO):
     """
     The original version of: Hybrid Grey Wolf - Whale Optimization Algorithm (GWO-WOA)
 
-    Links:
-        1. https://sci-hub.se/https://doi.org/10.1177/10775463211003402
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+
+    References
+    ~~~~~~~~~~
+    1. Obadina, O. O., Thaha, M. A., Althoefer, K., & Shaheed, M. H. (2022). Dynamic characterization
+       of a master–slave robotic manipulator using a hybrid grey wolf–whale optimization algorithm.
+       Journal of Vibration and Control, 28(15-16), 1992-2003. https://doi.org/10.1177/10775463211003402
 
     Examples
     ~~~~~~~~
@@ -205,12 +326,9 @@ class GWO_WOA(OriginalGWO):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Obadina, O. O., Thaha, M. A., Althoefer, K., & Shaheed, M. H. (2022). Dynamic characterization of a master–slave
-    robotic manipulator using a hybrid grey wolf–whale optimization algorithm. Journal of Vibration and Control, 28(15-16), 1992-2003.
     """
+
+    OPT_INFO = OptInfo(name="Hybrid Grey Wolf - Whale Optimization Algorithm", year=2022, difficulty="easy", kind="hybrid")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -264,13 +382,21 @@ class IGWO(OriginalGWO):
     """
     The original version of: Improved Grey Wolf Optimization (IGWO)
 
-    Notes:
-        1. Link: https://doi.org/10.1007/s00366-017-0567-1
-        2. Inspired by: Mohammadtaher Abbasi (https://github.com/mtabbasi)
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    a_min : float
+        Lower bound of a, in range (0.0, 1.6). Default is 0.02.
+    a_max : float
+        Upper bound of a, in range [1.0, 4.0]. Default is 2.2.
 
-    Hyper-parameters should fine-tune in approximate range to get faster convergence toward the global optimum:
-        + a_min (float): Lower bound of a, default = 0.02
-        + a_max (float): Upper bound of a, default = 2.2
+    References
+    ~~~~~~~~~~
+    1. Kaveh, A., & Zakian, P. (2018). Improved GWO algorithm for optimal design of truss structures.
+       Engineering with Computers, 34(4), 685-707. https://doi.org/10.1007/s00366-017-0567-1
 
     Examples
     ~~~~~~~~
@@ -290,12 +416,9 @@ class IGWO(OriginalGWO):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Kaveh, A. & Zakian, P.. (2018). Improved GWO algorithm for optimal design of truss structures.
-    Engineering with Computers. 34. 10.1007/s00366-017-0567-1.
     """
+
+    OPT_INFO = OptInfo(name="Improved Grey Wolf Optimization", year=2018, difficulty="easy", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, a_min: float = 0.02, a_max: float = 2.2, **kwargs: object) -> None:
         """
@@ -351,8 +474,22 @@ class ChaoticGWO(Optimizer):
     """
     The original version of: Chaotic-based Grey Wolf Optimizer (Chaotic-GWO or C-GWO)
 
-    Links:
-        1. https://doi.org/10.1016/j.jcde.2017.02.005
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    chaotic_name : str
+        Name of the chaotic map to use (e.g., 'bernoulli', 'logistic', 'chebyshev', 'circle',
+        'cubic', 'icmic', 'piecewise', 'singer', 'sinusoidal', 'tent'). Default is 'chebyshev'.
+    initial_chaotic_value : float
+        Initial value for the chaotic map, in range [0.0, 1.0]. Default is 0.7.
+
+    References
+    ~~~~~~~~~~
+    1. Kohli, M., & Arora, S. (2018). Chaotic grey wolf optimization algorithm for constrained optimization problems.
+       Journal of computational design and engineering, 5(4), 458-472. https://doi.org/10.1016/j.jcde.2017.02.005
 
     Examples
     ~~~~~~~~
@@ -372,11 +509,9 @@ class ChaoticGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Kohli, M., & Arora, S. (2018). Chaotic grey wolf optimization algorithm for constrained optimization problems. Journal of computational design and engineering, 5(4), 458-472.
     """
+
+    OPT_INFO = OptInfo(name="Chaotic-based Grey Wolf Optimizer", year=2018, difficulty="medium", kind="variant")
 
     CHAOTIC_MAPS = {
         "bernoulli": CM.bernoulli_map,
@@ -456,8 +591,20 @@ class FuzzyGWO(Optimizer):
     """
     The original version of: Fuzzy Hierarchical Operator - Grey Wolf Optimizer (FHO-GWO or FuzzyGWO or F-GWO)
 
-    Links:
-        1. https://doi.org/10.1016/j.asoc.2017.03.048
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    fuzzy_name : str
+        Type of fuzzy operator to use (e.g., 'increase', 'decrease'). Default is 'increase'.
+
+    References
+    ~~~~~~~~~~
+    1. Rodríguez, Luis, Oscar Castillo, José Soria, Patricia Melin, Fevrier Valdez, Claudia I. Gonzalez,
+       Gabriela E. Martinez, and Jesus Soto. "A fuzzy hierarchical operator in the grey wolf
+       optimizer algorithm." Applied Soft Computing 57 (2017): 315-328. https://doi.org/10.1016/j.asoc.2017.03.048
 
     Examples
     ~~~~~~~~
@@ -477,11 +624,9 @@ class FuzzyGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Rodríguez, Luis, Oscar Castillo, José Soria, Patricia Melin, Fevrier Valdez, Claudia I. Gonzalez, Gabriela E. Martinez, and Jesus Soto. "A fuzzy hierarchical operator in the grey wolf optimizer algorithm." Applied Soft Computing 57 (2017): 315-328.
     """
+
+    OPT_INFO = OptInfo(name="Fuzzy Hierarchical Operator - Grey Wolf Optimizer", year=2017, difficulty="easy", kind="variant")
 
     FUZZY_OPERATORS = ["increase", "decrease"]
 
@@ -544,12 +689,25 @@ class IncrementalGWO(Optimizer):
     """
     The original version of: Incremental model-based Grey Wolf Optimizer (IncrementalGWO)
 
-    Notes:
-        + When calling the solve() function, you need to set the mode to "swarm" to use this algorithm as original version.
-        + They update the position of whole population before calculating the fitness of each agent.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    explore_factor : float
+        Factor to control exploration, in range [0.0, 5.0]. Default is 1.5.
 
-    Links:
-        1. https://doi.org/10.1007/s00366-019-00837-7
+    Note
+    ----
+    + When calling the solve() function, you need to set the mode to "swarm" to use this algorithm as original version.
+    + They update the position of whole population before calculating the fitness of each agent.
+
+    References
+    ~~~~~~~~~~
+    1. Seyyedabbasi, A., & Kiani, F. (2021). I-GWO and Ex-GWO: improved algorithms of the Grey Wolf Optimizer
+       to solve global optimization problems. Engineering with Computers, 37(1), 509-532.
+       https://doi.org/10.1007/s00366-019-00837-7
 
     Examples
     ~~~~~~~~
@@ -569,11 +727,9 @@ class IncrementalGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Seyyedabbasi, A., & Kiani, F. (2021). I-GWO and Ex-GWO: improved algorithms of the Grey Wolf Optimizer to solve global optimization problems. Engineering with Computers, 37(1), 509-532.
     """
+
+    OPT_INFO = OptInfo(name="Incremental model-based Grey Wolf Optimizer", year=2021, difficulty="easy", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100,
                  explore_factor: float = 1.5, **kwargs: object) -> None:
@@ -628,12 +784,23 @@ class ExGWO(Optimizer):
     """
     The original version of: Expanded Grey Wolf Optimizer (Ex-GWO)
 
-    Notes:
-        + When calling the solve() function, you need to set the mode to "swarm" to use this algorithm as original version.
-        + They update the position of whole population before calculating the fitness of each agent.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
 
-    Links:
-        1. https://doi.org/10.1007/s00366-019-00837-7
+    Note
+    ----
+    + When calling the solve() function, you need to set the mode to "swarm" to use this algorithm as original version.
+    + They update the position of whole population before calculating the fitness of each agent.
+
+    References
+    ~~~~~~~~~~
+    1. Seyyedabbasi, A., & Kiani, F. (2021). I-GWO and Ex-GWO: improved algorithms of the Grey Wolf Optimizer to
+       solve global optimization problems. Engineering with Computers, 37(1), 509-532.
+       https://doi.org/10.1007/s00366-019-00837-7
 
     Examples
     ~~~~~~~~
@@ -653,18 +820,11 @@ class ExGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Seyyedabbasi, A., & Kiani, F. (2021). I-GWO and Ex-GWO: improved algorithms of the Grey Wolf Optimizer to solve global optimization problems. Engineering with Computers, 37(1), 509-532.
     """
 
+    OPT_INFO = OptInfo(name="Expanded Grey Wolf Optimizer", year=2021, difficulty="easy", kind="variant")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
@@ -714,12 +874,28 @@ class DS_GWO(Optimizer):
     """
     The original version of: Diversity enhanced Strategy based Grey Wolf Optimizer (DS-GWO)
 
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    explore_ratio : float
+        Ratio to control exploration, in range [0.0, 1.0]. Default is 0.4.
+    n_groups : int
+        Number of groups for group-stage competition, in range [5, 100]. Default is 5.
+
+    Note
+    ----
     This implementation includes:
         1. Group-stage competition mechanism
         2. Exploration-exploitation balance mechanism
 
-    Links:
-        1. https://doi.org/10.1016/j.knosys.2022.109100
+    References
+    ~~~~~~~~~~
+    1. Jiang, Jianhua, Ziying Zhao, Yutong Liu, Weihua Li, and Huan Wang. "DSGWO: An improved grey wolf optimizer
+       with diversity enhanced strategy based on group-stage competition and balance mechanisms."
+       Knowledge-Based Systems 250 (2022): 109100. https://doi.org/10.1016/j.knosys.2022.109100
 
     Examples
     ~~~~~~~~
@@ -739,11 +915,9 @@ class DS_GWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Jiang, Jianhua, Ziying Zhao, Yutong Liu, Weihua Li, and Huan Wang. "DSGWO: An improved grey wolf optimizer with diversity enhanced strategy based on group-stage competition and balance mechanisms." Knowledge-Based Systems 250 (2022): 109100.
     """
+
+    OPT_INFO = OptInfo(name="Diversity enhanced Strategy based Grey Wolf Optimizer", year=2022, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100,
                  explore_ratio: float = 0.4, n_groups: int = 5, **kwargs: object) -> None:
@@ -810,7 +984,7 @@ class DS_GWO(Optimizer):
             # Get group members
             group_population = self.pop[start_idx:end_idx]
             # Find best wolf in group
-            group_sorted = self.get_sorted_population(group_population, minmax=self.problem.minmax)
+            group_sorted, _ = self.get_sorted_population(group_population, minmax=self.problem.minmax)
             self.delta_candidates.append(group_sorted[0].copy())
 
         # Set alpha wolf (best among all delta candidates)
@@ -828,13 +1002,24 @@ class IOBL_GWO(Optimizer):
     """
     The original version of: Improved Opposite-based Learning Grey Wolf Optimizer (IOBL-GWO)
 
-    Notes:
-        + In the paper, they called it "Improved Grey Wolf Optimizer (IGWO)", but there are many improved versions of GWO.
-        + So based on their proposed equations, we called it as "Improved Opposite-based Learning Grey Wolf Optimizer (IOBL-GWO)".
-        + This algorithm is heavily (4x - 6X slower than original) because of multiple times of calculating the fitness of agent in each population.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
 
-    Links:
-        1. https://doi.org/10.1007/s12652-020-02153-1
+    Note
+    ----
+    + In the paper, they called it "Improved Grey Wolf Optimizer (IGWO)", but there are many improved versions of GWO.
+    + So based on their proposed equations, we called it as "Improved Opposite-based Learning Grey Wolf Optimizer (IOBL-GWO)".
+    + This algorithm is heavily (4x - 6X slower than original) because of multiple times of calculating the fitness of agent in each population.
+
+    References
+    ~~~~~~~~~~
+    1. Bansal, J. C., & Singh, S. (2021). A better exploration strategy in Grey Wolf Optimizer.
+       Journal of Ambient Intelligence and Humanized Computing, 12(1), 1099-1118.
+       https://doi.org/10.1007/s12652-020-02153-1
 
     Examples
     ~~~~~~~~
@@ -854,11 +1039,9 @@ class IOBL_GWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Bansal, J. C., & Singh, S. (2021). A better exploration strategy in Grey Wolf Optimizer. Journal of Ambient Intelligence and Humanized Computing, 12(1), 1099-1118.
     """
+
+    OPT_INFO = OptInfo(name="Improved Opposite-based Learning Grey Wolf Optimizer", year=2021, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
         """
@@ -926,7 +1109,7 @@ class IOBL_GWO(Optimizer):
 
         # Apply Opposition-Based Learning (OBL) for leading wolves
         _, list_best, _ = self.get_special_agents(self.pop, n_best=3, minmax=self.problem.minmax)
-        pop_sorted, indices = self.get_sorted_population(self.pop, minmax=self.problem.minmax, return_index=True)
+        pop_sorted, indices = self.get_sorted_population(self.pop, minmax=self.problem.minmax)
         obl_alpha = self.generate_agent(solution=self.problem.lb + self.problem.ub - pop_sorted[0].solution)
         obl_beta = self.generate_agent(solution=self.problem.lb + self.problem.ub - pop_sorted[1].solution)
         obl_delta = self.generate_agent(solution=self.problem.lb + self.problem.ub - pop_sorted[2].solution)
@@ -942,8 +1125,21 @@ class OGWO(Optimizer):
     """
     The original version of: Opposition-based learning Grey Wolf Optimizer (OGWO)
 
-    Links:
-        1. https://doi.org/10.1016/j.knosys.2021.107139
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    miu_factor : float
+        Nonlinear coefficient for equation (11), in range [0.0, 10.0]. Default is 2.0.
+    jumping_rate : float
+        Jumping rate for OBL (Opposition-Based Learning), in range [0.0, 1.0]. Default is 0.05.
+
+    References
+    ~~~~~~~~~~
+    1. Yu, X., Xu, W., & Li, C. (2021). Opposition-based learning grey wolf optimizer for global
+       optimization. Knowledge-Based Systems, 226, 107139. https://doi.org/10.1016/j.knosys.2021.107139
 
     Examples
     ~~~~~~~~
@@ -963,11 +1159,9 @@ class OGWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Yu, X., Xu, W., & Li, C. (2021). Opposition-based learning grey wolf optimizer for global optimization. Knowledge-Based Systems, 226, 107139.
     """
+
+    OPT_INFO = OptInfo(name="Opposition-based learning Grey Wolf Optimizer", year=2021, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100,
                  miu_factor: float = 2.0, jumping_rate: float = 0.05, **kwargs: object) -> None:
@@ -1050,12 +1244,28 @@ class ER_GWO(Optimizer):
     """
     The original version of: Efficient and Robust Grey Wolf Optimizer (ER-GWO)
 
-    Notes:
-        + Slow convergence speed due to the (miu_factor)^(iteration) ==> Big number
-        + Three more parameters than original GWO, increase the complexity of the algorithm.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
+    a_initial : float
+        Initial value of coefficient a, in range [0.0, 10.0]. Default is 2.0.
+    a_final : float
+        Final value of coefficient a, in range [0.0, a_initial]. Default is 0.0.
+    miu_factor : float
+        Nonlinear coefficient for equation (8), in range [1.0001, 1.01]. Default is 1.0001.
 
-    Links:
-        1. https://doi.org/10.1007/s00500-019-03939-y
+
+    .. caution::
+       + Slow convergence speed due to the (miu_factor)^(iteration) ==> Big number
+       + Three more parameters than original GWO, increase the complexity of the algorithm.
+
+    References
+    ~~~~~~~~~~
+    1. Long, W., Cai, S., Jiao, J. et al. An efficient and robust grey wolf optimizer algorithm for large-scale
+       numerical optimization. Soft Comput 24, 997–1026 (2020). https://doi.org/10.1007/s00500-019-03939-y
 
     Examples
     ~~~~~~~~
@@ -1075,11 +1285,9 @@ class ER_GWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Long, W., Cai, S., Jiao, J. et al. An efficient and robust grey wolf optimizer algorithm for large-scale numerical optimization. Soft Comput 24, 997–1026 (2020).
     """
+
+    OPT_INFO = OptInfo(name="Efficient and Robust Grey Wolf Optimizer", year=2020, difficulty="medium", kind="variant")
 
     def __init__(self, epoch: int = 10000, pop_size: int = 100,
                  a_initial: float = 2.0, a_final: float = 0.0, miu_factor: float = 1.0001, **kwargs: object) -> None:
@@ -1146,12 +1354,22 @@ class CG_GWO(Optimizer):
     """
     The original version of: Cauchy‑Gaussian mutation and improved search strategy GWO (CG‑GWO)
 
-    Notes:
-        + This algorithm can't be parallelized because of the 'single' update mode.
-        + Meaning that the updating of the pack is based on order and sequence of the wolves.
+    Parameters
+    ----------
+    epoch : int
+        Maximum number of iterations, default = 10000.
+    pop_size : int
+        Number of population size, default = 100.
 
-    Links:
-        1. https://doi.org/10.1038/s41598-022-23713-9
+
+    .. caution::
+       + This algorithm can't be parallelized because of the 'single' update mode.
+       + Meaning that the updating of the pack is based on order and sequence of the wolves.
+
+    References
+    ~~~~~~~~~~
+    1. Li, K., Li, S., Huang, Z. et al. Grey Wolf Optimization algorithm based on Cauchy-Gaussian mutation and
+       improved search strategy. Sci Rep 12, 18961 (2022). https://doi.org/10.1038/s41598-022-23713-9
 
     Examples
     ~~~~~~~~
@@ -1171,18 +1389,11 @@ class CG_GWO(Optimizer):
     >>> g_best = model.solve(problem_dict)
     >>> print(f"Solution: {g_best.solution}, Fitness: {g_best.target.fitness}")
     >>> print(f"Solution: {model.g_best.solution}, Fitness: {model.g_best.target.fitness}")
-
-    References
-    ~~~~~~~~~~
-    [1] Li, K., Li, S., Huang, Z. et al. Grey Wolf Optimization algorithm based on Cauchy-Gaussian mutation and improved search strategy. Sci Rep 12, 18961 (2022).
     """
 
+    OPT_INFO = OptInfo(name="Cauchy‑Gaussian mutation and improved search strategy GWO", year=2022, difficulty="medium", kind="variant")
+
     def __init__(self, epoch: int = 10000, pop_size: int = 100, **kwargs: object) -> None:
-        """
-        Args:
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-        """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
